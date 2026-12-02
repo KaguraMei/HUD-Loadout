@@ -50,17 +50,27 @@ node server.js
 
 **步骤**
 
-1. 新建空仓库（不要勾选 README / .gitignore / License），名称即 URL 用的仓库名。
-2. 本目录执行：
+1. 新建空仓库（不要勾选 README / .gitignore / License），名称即 URL 用的仓库名。仓库要 **public**，私有仓库开 Pages 需要付费计划。
+2. 推送本目录（GitHub Desktop 直接用 Publish repository 也一样）：
 
    ```powershell
    git remote add origin https://github.com/<用户名>/<仓库名>.git
-   git branch -M main
    git push -u origin main
    ```
 
-3. 仓库 Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。仓库内已有 `.github/workflows/pages.yml`，推完自动发布，首次约 1–2 分钟。
-4. 想改用分支发布也没问题：Source 选 **Deploy from a branch** → `main` / `/ (root)`。根目录已放 `.nojekyll`，避免 Jekyll 处理多余文件。
+3. **先启用 Pages，再等构建**：仓库 Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。这一步必须在工作流跑之前做完，否则 `actions/configure-pages` 会因为拿不到 Pages 站点记录而直接失败（见下面的 FAQ）。
+4. 启用后到 Actions 页对失败的 run 点 **Re-run all jobs**，或再推一个 commit。首次约 1–2 分钟出 `https://<用户名>.github.io/<仓库名>/`。
+
+想改用分支发布（不用 Actions、不传 artifact，68 MB 仓库更省事）：Source 选 **Deploy from a branch** → `main` / `/ (root)`，根目录的 `.nojekyll` 会让 Pages 跳过 Jekyll 直接原样发布。此时应删除 `.github/workflows/pages.yml`，否则每次 push 都会多出一次注定失败的工作流。
+
+**常见错误**
+
+| 报错 | 原因 | 处理 |
+| --- | --- | --- |
+| `HttpError: Not Found - .../pages#get-a-apiname-pages-site`<br>`Get Pages site failed. Please verify that the repository has Pages enabled` | 仓库还没在 Settings 里启用 Pages，`GET /repos/{owner}/{repo}/pages` 返回 404 | 按上面第 3 步把 Source 设为 GitHub Actions，再 Re-run |
+| 同上（想用 `enablement: true` 自动启用） | 该参数明确要求 GitHub App 或 PAT，`GITHUB_TOKEN` 无权创建 Pages 站点 | 手动启用；或给 `configure-pages` 传一个带 `pages:write` 的 PAT secret |
+| `Node.js 20 is deprecated ... forced to run on Node.js 24` | 旧版 action 的运行时被强制升级，只是警告 | 本仓库已固定 `checkout@v7` / `configure-pages@v6` / `upload-pages-artifact@v5` / `deploy-pages@v5`，全部 node24 |
+| 部署产物里丢了 `.nojekyll` | `upload-pages-artifact` 默认排除所有点文件 | 工作流里已设 `include-hidden-files: true` |
 
 **首屏成本**：第一次打开会拉 44 MB 模型 + 15 MB 环盘帧图，共约 62 MB。Pages 软限是每月 100 GB 流量，相当于每月约 1600 次首次访问。想压小体积，可只把贴图从 PNG 转 WebP（不改代码，浏览器原生解码）：
 
