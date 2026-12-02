@@ -10,6 +10,13 @@ const stage=document.querySelector('#stage'),canvas=document.querySelector('#can
 const gate=document.querySelector('#gate'),openButton=document.querySelector('#open');
 const compact=document.querySelector('#compact'), live=document.querySelector('#live');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const dossier=document.querySelector('#dossier');
+function openDossier(){if(!dossier.open)dossier.showModal();}
+dossier.addEventListener('click',e=>{
+  if(e.target!==dossier)return;
+  const rect=dossier.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dossier.close();
+});
 const motion=new WatchMotion({reduceMotion:reduced.matches});
 motion.navigationCount=items.length+1;
 let equipment=loadEquipment(),current=slots[1],lastIntent=null,transition=null;
@@ -70,6 +77,9 @@ function act(target) {
 }
 function initCompact() {
   compact.innerHTML='<header><strong>角色配装</strong><small></small></header><nav aria-label="部位"></nav><div class="choices" aria-label="可选部件"></div><footer></footer>';
+  const profileButton=document.createElement('button');
+  profileButton.textContent='角色档案';profileButton.setAttribute('aria-haspopup','dialog');
+  profileButton.onclick=openDossier;compact.querySelector('header').append(profileButton);
   function add(parent,text,intent) {
     const b=document.createElement('button');b.type='button';b.textContent=text;b.dataset.intent=intent;
     parent.append(b);return b;
@@ -93,6 +103,10 @@ function updateCompact() {
 function initCenter() {
   shell.moduleRoot.innerHTML='<button class="turn-zone" aria-label="旋转角色，使用左右方向键或拖动"></button><div class="spec"><small>HUD / LOADOUT</small><h1>角色配装</h1><div class="rule"></div><div class="item-info"></div></div><div class="weight"></div>';
   sheetHost=shell.moduleRoot.querySelector('.item-info');weight=shell.moduleRoot.querySelector('.weight');
+  const summary=document.createElement('div');summary.className='profile-summary';
+  summary.innerHTML='<b>回线 <span>/ INH3NU</span></b><p>北环通信所 · 雪线巡检员</p><button type="button" aria-haspopup="dialog">角色档案 <i aria-hidden="true">↗</i></button>';
+  shell.moduleRoot.querySelector('.spec').append(summary);
+  summary.querySelector('button').onclick=openDossier;
   const zone=shell.moduleRoot.querySelector('.turn-zone');
   stage.onpointerdown=e=>{
     if(e.button!==0||drag||motion.phase!=='visible')return;
@@ -147,7 +161,7 @@ async function init(){
   renderer.setClearColor(0x090909,1);renderer.autoClear=false;resize();
   initCompact();
   [watch,character,shell]=await Promise.all([createWatch(renderer,motion),createCharacter(renderer),createScene(document.querySelector('#scene'),{
-    motion,onSelect:act,onClose:()=>toggle(false),isActive:active,
+    motion,onSelect:act,onClose:()=>toggle(false),onProfile:openDossier,isActive:active,
     profile:{managerName:'工程机体',managerLevelLabel:'已装配',managerNumber:'UNIT: RE-01'},
   })]);
   shell.setProfile({managerName:character.name,managerNumber:character.preview?'UNIT: INH3NU':'UNIT: RE-01'});
@@ -157,13 +171,13 @@ async function init(){
   initCenter();character.equip(equipment);updateReadout(current.entry);
   openButton.onclick=()=>toggle(true);
   document.addEventListener('pointermove',e=>{
-    if(drag||motion.phase!=='visible'||e.pointerType==='touch')return;
+    if(dossier.open||drag||motion.phase!=='visible'||e.pointerType==='touch')return;
     const bounds=stage.getBoundingClientRect();
     motion.setPointer(e.clientX-bounds.left,e.clientY-bounds.top,width,height,clock());
   },{passive:true});
   window.addEventListener('resize',()=>{if(!stage.hidden)resize();});
   window.addEventListener('keydown',e=>{
-    if(e.defaultPrevented)return;
+    if(e.defaultPrevented||dossier.open)return;
     if(e.ctrlKey&&['Equal','NumpadAdd'].includes(e.code)){e.preventDefault();if(!e.repeat)toggle(motion.phase==='concealed');}
     else if(motion.phase==='visible') {
       if(e.key==='Escape'){e.preventDefault();toggle(false);}

@@ -174,7 +174,7 @@ export async function createScene(container,options={}) {
     slot.glyph=imageGlyph(data);parent.append(slot.glyph);
     slot.last='';slots.push(slot);
   }
-  for(const [id,title,act] of [[source.card,'查看穿戴部件',()=>select('display')],[source.quit,'收起 HUD',()=>options.onClose?.()],
+  for(const [id,title,act] of [[source.card,'打开角色档案',()=>options.onProfile?.()],[source.quit,'收起 HUD',()=>options.onClose?.()],
     [source.up,'向上滚动模块',()=>scrollBy(-1)],[source.down,'向下滚动模块',()=>scrollBy(1)]]){
     extra.push({id,el:button(extraLayer,id,title,act)});
   }

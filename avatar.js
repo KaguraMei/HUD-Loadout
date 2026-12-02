@@ -104,7 +104,10 @@ export function mountAvatar(gltf,library,localMotions=[]){
     sample();
   }
   choose(idle>=0?idle:0);
-  return {object:root,cables,equip(selection){for(const [key,o] of parts)o.visible=selection.has(key);},preview:{
+  return {object:root,cables,equip(selection){
+    for(const [key,o] of parts)o.visible=selection.has(key);
+    cables.equip(selection);
+  },preview:{
     modes,choose,get index(){return index;},get time(){return time;},get playing(){return playing;},
     pause(){playing=false;},
     resume(){playing=modes[index].end!=='static'&&!reduced.matches;},

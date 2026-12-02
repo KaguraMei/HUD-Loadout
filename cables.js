@@ -30,7 +30,7 @@ function buildChain(first) {
     const j = Math.max(1, fractions.findIndex(f => f >= d - 1e-8));
     links[i].u = (j - 1 + (d - fractions[j-1]) / (fractions[j] - fractions[j-1])) / (fractions.length - 1);
   }
-  return {links, particles, curve, lastPin: new Vector3(), total};
+  return {links, particles, curve, lastPin: new Vector3(), total, visible:true, restart:true, posed:false};
 }
 
 export function createCablePhysics(objects, root) {
@@ -46,7 +46,11 @@ export function createCablePhysics(objects, root) {
 
   function restore() {
     if (!applied) return;
-    for (const {links} of chains) for (const {bone,pose} of links) bone.quaternion.copy(pose);
+    for (const chain of chains) {
+      if (!chain.posed) continue;
+      for (const {bone,pose} of chain.links) bone.quaternion.copy(pose);
+      chain.posed=false;
+    }
     applied = false;
   }
 
@@ -122,8 +126,15 @@ export function createCablePhysics(objects, root) {
     }
   }
 
-  return {restore, reset(){reset=true;accumulator=0;}, update(dt,reduced=false) {
+  return {restore, reset(){reset=true;accumulator=0;}, equip(selection){
+    for(const chain of chains){
+      const visible=selection.has(chain.links[0].bone.name.startsWith('usb-c_collar')?'nowPlaying':'volume');
+      if(visible!==chain.visible)chain.restart=true;
+      chain.visible=visible;
+    }
+  }, update(dt,reduced=false) {
     restore();
+    if(!chains.some(chain=>chain.visible))return;
     const scale=root.getWorldScale(point).y;
     for(const c of capsules){
       c.a.getWorldPosition(c.origin);
@@ -133,10 +144,11 @@ export function createCablePhysics(objects, root) {
     const steps=Math.floor(accumulator/step);
     accumulator-=steps*step;
     for(const chain of chains){
+      if(!chain.visible)continue;
       prepare(chain,scale);
       const {particles,lastPin}=chain;
       particles[0].pos.copy(particles[0].rest);
-      if(reset || reduced){
+      if(reset || chain.restart || reduced){
         for(const p of particles){p.pos.copy(p.rest);p.previous.copy(p.rest);}
       }else{
         for(let i=0;i<steps;i++) simulate(chain,scale,(i+1)/steps);
@@ -144,6 +156,7 @@ export function createCablePhysics(objects, root) {
       particles[1].pos.copy(particles[1].rest);
       lastPin.copy(particles[1].rest);
       skin(chain,scale);
+      chain.restart=false;chain.posed=true;
     }
     reset=false;applied=true;
   }};

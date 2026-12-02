@@ -62,3 +62,46 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
  #compact .transport input {width:100%}
  #compact .transport output {min-width:64px}
 }
+
+.profile-summary {margin-top:3px;width:185px}
+.profile-summary b {font-size:21px;letter-spacing:.05em}
+.profile-summary b span {font-size:12px;color:#bcbdb6}
+.profile-summary p {margin:4px 0 10px;color:#d5d6cf;font-size:15px}
+.profile-summary button {pointer-events:auto;border:0;border-left:3px solid var(--gold);padding:6px 12px;background:#dedfd7;color:#181916;font-size:17px;font-weight:700}
+.profile-summary button:hover,.profile-summary button:focus-visible {background:var(--gold)}
+.profile-summary i {margin-left:7px;font-style:normal}
+#dossier {position:fixed;inset:0;margin:auto;width:min(680px,calc(100vw - 36px));max-height:calc(100dvh - 40px);padding:0;overflow:auto;border:1px solid #91938a;color:#22241f;background:#e3e4db;box-shadow:0 14px 70px #000a;color-scheme:light}
+#dossier::backdrop {background:#06070688}
+.file-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 0 19px;background:#252621;border-top:4px solid var(--gold);color:#f1f1e9;font-size:13px;font-weight:600;letter-spacing:.08em}
+.file-bar button {min-height:44px;padding:0 16px;color:inherit;background:transparent;border:0;border-left:1px solid #57594e;font-weight:500}
+.file-bar button:hover,.file-bar button:focus-visible {color:#141510;background:var(--gold);outline-offset:-3px}
+.file-body {display:grid;grid-template-columns:32% 1fr}
+.file-photo {margin:0;position:relative;background:#343732;isolation:isolate}
+.file-photo img {position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.file-photo figcaption {position:absolute;bottom:0;inset-inline:0;background:#242620ec;color:#e3e4db;padding:12px 17px;border-left:5px solid var(--gold);font-size:12px;letter-spacing:.08em}
+.file-photo b {display:block;color:#fff;font-size:22px;letter-spacing:.06em}
+.file-record {padding:24px 27px 26px;min-width:0}
+.file-record .file-id {color:#53584d;font-size:11px;letter-spacing:.13em}
+.file-record h2 {font-size:38px;line-height:1.15;margin:7px 0 15px;font-weight:700}
+.file-record h2 small {font-size:14px;font-weight:500;white-space:nowrap}
+.file-record dl {margin:0 0 16px;padding:8px 0;border-block:1px solid #a9aca1;font-size:13px}
+.file-record dl div {display:flex;gap:18px;line-height:1.8}
+.file-record dt {color:#55594e}
+.file-record dd {margin:0;font-weight:600}
+.file-record h3 {font-size:14px;margin:14px 0 5px}
+.file-record p,.file-record blockquote {margin:0;font-size:14px;line-height:1.65}
+.file-record blockquote {border-left:3px solid #a89a3d;padding-left:10px}
+@media(max-width:550px){
+  #dossier {width:calc(100vw - 24px);max-height:calc(100dvh - 32px)}
+  .file-body {display:block}
+  .file-photo {height:116px;background:#424840}
+  .file-photo img {width:57%;object-position:50% 41%}
+  .file-photo figcaption {inset-inline:57% 0;background:transparent;padding:6px 12px;bottom:15px}
+  .file-photo b {font-size:15px}
+  .file-record {padding:15px 19px 20px}
+  .file-record h2 {font-size:30px;margin:5px 0 9px}
+}
+@media(max-aspect-ratio:4/5){
+  #compact header button {flex:0 0 auto;padding:0 10px;background:transparent;color:var(--gold);border:1px solid #827738;clip-path:none}
+  #compact header small {margin-left:auto}
+}

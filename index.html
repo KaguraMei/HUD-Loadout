@@ -11,6 +11,19 @@
   <canvas id="canvas" aria-hidden="true"></canvas><div id="scene"></div>
 </main>
 <section id="compact" hidden aria-label="触屏配装"></section>
+<dialog id="dossier" aria-labelledby="dossier-name">
+  <header class="file-bar"><span>北环通信所　/　人员档案</span><form method="dialog"><button aria-label="关闭角色档案" autofocus>关闭 ×</button></form></header>
+  <div class="file-body">
+    <figure class="file-photo"><img src="./assets/inh3nu-portrait.webp" alt="迟汐的机体登记照"><figcaption>机体型号 <b>INH3NU</b></figcaption></figure>
+    <article class="file-record">
+      <p class="file-id">外勤名册　/　NH–017</p>
+      <h2 id="dossier-name">迟汐 <small>代号「回线」</small></h2>
+      <dl><div><dt>编入单位</dt><dd>北环通信所 · 夜班二组</dd></div><div><dt>岗位</dt><dd>雪线巡检员</dd></div><div><dt>值守区段</dt><dd>旧城东街至折返点</dd></div></dl>
+      <h3>履历摘录</h3><p>迟汐原在旧城电车段检修报站器。东街停电那晚，她沿着埋在雪里的轨道走了七站，用随身尾缆逐站接回求援电话。次年春天，通信所把这条线路交给了她。</p>
+      <h3>交班附记</h3><blockquote>“六号柜的门冻住了，先敲两下再拉。听见里面响一声就松手，那是值班员养的猫。”</blockquote>
+    </article>
+  </div>
+</dialog>
 <div id="gate"><strong>ENDFIELDHUD</strong><p id="status" role="status">正在载入环盘与角色…</p><button id="open" hidden>展开配装</button></div>
 <span id="live" role="status" class="sr-only"></span>
 <script type="module" src="./main.js"></script>
