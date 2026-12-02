@@ -1,0 +1,13 @@
+# 本地依赖与日志
+node_modules/
+*.log
+
+# prepare-avatar.py 的中间产物：网页运行时不加载这两份，共约 52 MB
+assets/inh3nu-native.glb
+assets/inh3nu-preview.glb
+assets/*.tmp
+
+# 导出/临时文件
+*.blend1
+Thumbs.db
+.DS_Store

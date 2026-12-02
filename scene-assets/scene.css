@@ -1,0 +1,23 @@
+@font-face{font-family:"HUD Harmony";src:url("HarmonyOS-Sans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"HUD Harmony";src:url("HarmonyOS-Sans-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"HUD Harmony";src:url("HarmonyOS-Sans-Bold.woff2") format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"HUD Noto";src:url("Noto-Sans-SC-interface.woff2") format("woff2");font-weight:100 900;font-display:swap}
+.hud-native{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;-webkit-user-select:none;font-family:"HUD Harmony","HUD Noto","Microsoft YaHei",sans-serif}
+.hud-native .hud-plane,.hud-native .hud-full,.hud-native .hud-clock,.hud-native .hud-hit,.hud-native .hud-glyph,.hud-native .hud-caption,.hud-native .hud-profile-text{position:absolute;left:0;top:0;transform-origin:0 0;margin:0;box-sizing:border-box}
+.hud-native .hud-full{width:100%;height:100%;pointer-events:none}
+.hud-native .hud-plane{pointer-events:none}
+.hud-native .hud-hit,.hud-native .hud-clock{border:0;padding:0;background:transparent;border-radius:0;pointer-events:auto;touch-action:none;color:inherit;cursor:inherit}
+.hud-native .hud-hit:focus-visible,.hud-native .hud-clock:focus-visible{outline:2px solid #fad41f;outline-offset:-3px}
+.hud-native .hud-glyph{width:32px;height:32px;pointer-events:none;overflow:visible}
+.hud-native .hud-caption,.hud-native .hud-profile-text{font-family:"HUD Harmony","HUD Noto","Microsoft YaHei",sans-serif;font-weight:500;line-height:1.172;overflow:hidden;pointer-events:none;white-space:normal;text-align:center;word-break:normal}
+.hud-native .hud-profile-text{white-space:nowrap}
+.hud-native .hud-design-space{position:absolute;inset:0 auto auto 0;width:1000px;height:640px;transform-origin:0 0;pointer-events:none}
+.hud-native .hud-page-space{position:absolute;left:303.600543478px;top:116.942934783px;transform:scale(.665760869565);transform-origin:0 0;width:590px;height:510px;pointer-events:auto}
+.hud-native .hud-module-root{position:relative;width:590px;height:510px;color:#f5f5f5}
+.hud-native .hud-shell-title{position:absolute;left:270px;top:2px;font-size:20px;line-height:27px;font-weight:600;color:#f0f0f0;white-space:nowrap}
+.hud-native .hud-shell-subtitle{position:absolute;left:270px;top:33px;font-size:9px;line-height:18px;font-weight:400;color:#a8a8a8;white-space:nowrap}
+.hud-native .hud-close-hint{font-family:"HUD Harmony","HUD Noto",sans-serif;font-weight:400;white-space:nowrap;color:#a8a8a8;position:absolute;text-align:center;pointer-events:none}
+.hud-native .hud-clock{width:340px;height:145px}
+.hud-native .hud-scroll-area{pointer-events:none;touch-action:none}
+.hud-source-cursor,.hud-source-cursor body,.hud-source-cursor button,.hud-source-cursor canvas,.hud-source-cursor .hud-native{cursor:url("cursor.png") 0 0,default}
+

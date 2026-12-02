@@ -1,0 +1,64 @@
+:root { --gold:#fad41f; --paper:#dbdcd6; color-scheme:dark; font-family:"HUD Harmony","HUD Noto","Microsoft YaHei",sans-serif; color:#edede7; background:#090909 }
+* {box-sizing:border-box}
+body {margin:0;overflow:hidden}
+button {font:inherit;cursor:pointer}
+button:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+[hidden] {display:none!important}
+#stage {position:absolute;left:50%;top:0;transform:translateX(-50%);width:100%;height:100%;isolation:isolate;overflow:hidden}
+#canvas,#scene {position:absolute;inset:0;width:100%;height:100%}
+#scene {pointer-events:none}
+.hud-native .hud-page-space {pointer-events:none}
+.hud-native .active-caption {text-decoration:underline;text-decoration-color:#bd9e16;text-underline-offset:3px}
+.equipment-bank .hud-glyph {filter:brightness(.15)}
+.hud-close-hint {letter-spacing:.08em}
+#gate {position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;background:#0b0b0b;z-index:3}
+#gate strong {font-size:24px}
+#gate p {color:#bbbcb4;margin:0}
+#gate button,#compact button {border:0;background:var(--paper);color:#20211e;padding:9px 15px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+#gate button {background:var(--gold)}
+.turn-zone {position:absolute;left:24%;top:-8%;height:113%;width:62%;background:none;border:0;pointer-events:auto;touch-action:none}
+.sr-only {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.spec {position:absolute;left:1%;top:13%;width:145px;pointer-events:none;text-shadow:0 1px 5px #000,0 1px 14px #000}
+.spec small,.weight small {font-size:13px;letter-spacing:.13em;color:#d0d0c6}
+.spec h1 {margin:6px 0 3px;font-size:31px;line-height:1.15;letter-spacing:.06em}
+.spec .rule {height:3px;width:35px;background:var(--gold);margin:12px 0 16px}
+.item-info {position:relative;min-height:85px}
+.item-info .sheet {position:absolute;inset:0}
+.sheet b {display:block;color:var(--gold);font-size:18px}
+.sheet span {font-size:14px;line-height:1.6;color:#deded8}
+.weight {position:absolute;left:4%;bottom:9%;pointer-events:none;text-shadow:0 1px 7px #000}
+.weight strong {display:block;font-size:25px;font-variant-numeric:tabular-nums}
+.weight em {font-size:13px;font-weight:500;font-style:normal;color:#a9aaa2}
+#compact {display:none}
+@media (max-aspect-ratio:4/5) {
+  #stage {width:max(770px,160vw);height:60dvh;top:0}
+  #stage .hud-close-hint,#stage .hud-shell-title,#stage .hud-shell-subtitle,#stage .spec,#stage .weight {display:none!important}
+  #compact {position:fixed;inset:60dvh 0 0;display:flex;flex-direction:column;gap:10px;padding:12px max(16px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom));background:#181917;border-top:2px solid var(--gold);overflow:auto}
+  #compact header {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  #compact strong {font-size:20px}
+  #compact small {color:#cbcbc0;font-size:13px}
+  #compact nav,#compact .choices,#compact footer {display:flex;gap:5px}
+  #compact button {flex:1;min-height:44px;padding:6px 3px;font-size:14px;font-weight:600}
+  #compact [aria-pressed=true] {background:var(--gold)}
+  #compact footer button {background:#343531;color:#edece6}
+}
+@media (prefers-reduced-motion:reduce) {* {scroll-behavior:auto}}
+
+@media (max-aspect-ratio:4/5){#compact footer [aria-pressed=true]{color:#1e201c} #stage .hud-full,#stage .hud-plane{visibility:hidden}}
+
+#canvas {touch-action:none}
+.transport {position:fixed;z-index:2;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 10px;color:#eaeae3;background:#1a1b18f5;border-top:2px solid #fad41f;font-size:13px}
+.transport label {display:flex;align-items:center;gap:8px;font-weight:600}
+.transport select,.transport button {color:#21221f;background:#d7d8d2;border:0;padding:3px 6px;font:inherit;height:30px}
+.equipment-bank .hud-scroll-area {pointer-events:auto}
+.transport input {width:clamp(64px,10vw,150px);accent-color:var(--gold)}
+.transport output {min-width:80px;text-align:center;font-variant-numeric:tabular-nums}
+.transport :disabled {opacity:.45}
+.with-preview .hud-close-hint {display:none}
+@media (max-aspect-ratio:4/5) {
+ #compact .transport {position:static;transform:none;display:grid;grid-template-columns:auto minmax(32px,1fr) auto auto;gap:5px;padding:8px 0;border-top:1px solid #656555;font-size:12px}
+ #compact .transport label {grid-column:1 / -1}
+ #compact .transport button {height:34px;min-height:34px;padding:0 8px}
+ #compact .transport input {width:100%}
+ #compact .transport output {min-width:64px}
+}

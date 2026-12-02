@@ -1,0 +1,9 @@
+# 仓库内统一 LF，Pages 直接按原字节发送；Windows 批处理保留 CRLF
+* text=auto eol=lf
+*.cmd text eol=crlf
+
+# 二进制资源不参与换行转换
+*.glb binary
+*.png binary
+*.webp binary
+*.woff2 binary
