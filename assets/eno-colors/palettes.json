@@ -1,0 +1,344 @@
+{
+  "ALTGEARA": {
+    "G19X": {
+      "map": "6386e37baed619343a240f4c1c831e23.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "acrop2": {
+      "map": "1e1c4e33d1f55164683148b96d92d1a0.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "WolfcutVerKa": {
+      "map": "47cab8d41b5c2dc408f0ca422d649b78.webp",
+      "color": [
+        0.9575472,
+        0.9575472,
+        1.0
+      ]
+    },
+    "DPCV.003": {
+      "map": "f180c3e52bb162945a06979d8048cfac.webp",
+      "color": [
+        0.16037738,
+        0.16037738,
+        0.16037738
+      ]
+    },
+    "gearsetB2025.004": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "SkyframeAlpha": {
+      "map": "8100024cdff746342aa011175bb805b7.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.001": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "DPCV": {
+      "map": "f180c3e52bb162945a06979d8048cfac.webp",
+      "color": [
+        0.16037738,
+        0.16037738,
+        0.16037738
+      ]
+    },
+    "gearsetB2025": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE": {
+      "map": "41afab8999cbad54993af54b0595d5c3.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "GACVerKa": {
+      "map": "bb96f02767b61c34cb76362a51eaa6d3.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "LPVOVerKa": {
+      "map": "657c9befde393c446b6f4e8ea2f4e80c.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.005": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE.003": {
+      "map": "8a7dfd73eb5ccb6459cbdf04955087a7.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "ALTGEARB": {
+    "G19X": {
+      "map": "6386e37baed619343a240f4c1c831e23.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "acrop2": {
+      "map": "1e1c4e33d1f55164683148b96d92d1a0.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "WolfcutVerKa": {
+      "map": "47cab8d41b5c2dc408f0ca422d649b78.webp",
+      "color": [
+        0.9575472,
+        0.9575472,
+        1.0
+      ]
+    },
+    "DPCV.003": {
+      "map": "695b25b0cf0b884419b068d05ae9f5d5.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.004": {
+      "map": "e5d1cf6584299e647be143b9fdff36ea.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "SkyframeAlpha": {
+      "map": "8100024cdff746342aa011175bb805b7.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.001": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "DPCV": {
+      "map": "695b25b0cf0b884419b068d05ae9f5d5.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025": {
+      "map": "e5d1cf6584299e647be143b9fdff36ea.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE": {
+      "map": "8275e0de9db6d4a44b24255bc7a28b21.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "GACVerKa": {
+      "map": "bb96f02767b61c34cb76362a51eaa6d3.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "LPVOVerKa": {
+      "map": "a2adf7d7752367144b52da094eccf7ff.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.005": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE.003": {
+      "map": "8a7dfd73eb5ccb6459cbdf04955087a7.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "lowres_RPready": {
+    "G19X": {
+      "map": "93a1a735b48cca347815610ea8cbab89.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "acrop2": {
+      "map": "1e1c4e33d1f55164683148b96d92d1a0.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "WolfcutVerKa": {
+      "map": "47cab8d41b5c2dc408f0ca422d649b78.webp",
+      "color": [
+        0.9575472,
+        0.9575472,
+        1.0
+      ]
+    },
+    "DPCV.003": {
+      "map": "dea07d253944dd945b55e47edbf02def.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.004": {
+      "map": "147ba14f8d7dbd040beef2728fb17248.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "SkyframeAlpha": {
+      "map": "9c200e47c490f834daf2b5dc5bbb65ca.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025.001": {
+      "map": "147ba14f8d7dbd040beef2728fb17248.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "DPCV": {
+      "map": "dea07d253944dd945b55e47edbf02def.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetB2025": {
+      "map": "147ba14f8d7dbd040beef2728fb17248.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE": {
+      "map": "31ef3f8e765bea247b22e4f56668b6b9.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "GACVerKa": {
+      "map": "d7f124650cf30804682032ec68fbafb9.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "LPVOVerKa": {
+      "map": "944a40bce617d224fa31b29be3d638cb.webp",
+      "color": [
+        0.8207547,
+        0.8207547,
+        0.8207547
+      ]
+    },
+    "gearsetB2025.005": {
+      "map": "2e39252aad2753a4fb8986668f15d257.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "gearsetE.003": {
+      "map": "8a7dfd73eb5ccb6459cbdf04955087a7.webp",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
+}

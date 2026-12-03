@@ -105,3 +105,16 @@ button:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
   #compact header button {flex:0 0 auto;padding:0 10px;background:transparent;color:var(--gold);border:1px solid #827738;clip-path:none}
   #compact header small {margin-left:auto}
 }
+#actor-notice {position:fixed;z-index:3;top:10px;left:50%;transform:translateX(-50%);max-width:90vw;margin:0;padding:8px 16px;background:#252620;color:#eeeee5;border-left:3px solid var(--gold);font-size:14px}
+.palette-field {display:flex;align-items:center;gap:6px;pointer-events:auto;font-size:14px;margin-top:8px}
+.palette-field select {font:inherit;background:#242521;color:#f0f0e8;border:1px solid #76796b;padding:3px}
+@media(max-aspect-ratio:4/5){
+  #compact .roster {display:flex;gap:5px}
+  #compact .choices {flex-wrap:wrap}
+  #compact .choices button {flex:1 0 21%}
+}
+
+html.wrist,html.wrist body{background:transparent;color-scheme:normal}
+.wrist #stage{background:radial-gradient(ellipse at 50% 50%,transparent 21%,rgba(12,19,20,.26) 48%,rgba(9,14,15,.48) 67%,transparent 84%)}
+.wrist .turn-zone{display:none}
+.wrist .hud-close-hint{visibility:hidden}

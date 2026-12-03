@@ -1,4 +1,4 @@
-# EndfieldHUD · INH3NU 原生配装
+# EndfieldHUD · INH3NU 与 Eno3D 角色配装
 
 纯前端静态站点：用 Three.js 渲染角色与环盘，`server.js` 只是本机静态文件服务器，`prepare-*.py` 只在生成 GLB 时用一次。放到任何静态托管（GitHub Pages、Cloudflare Pages、Vercel）都能直接跑，见[部署到 GitHub Pages](#部署到-github-pages)。
 
@@ -11,7 +11,29 @@ node server.js
 
 打开终端显示的地址，默认是 http://127.0.0.1:8773/。显示副本沿用所选 GLB 的完整材质定义、20 个网格、5 套蒙皮、形态键和 5 条动画片段。材质修复版包含 19 个底色贴图绑定和 13 个环境遮蔽贴图绑定。装有 Pillow 时，显示副本的贴图最长边为 1024 像素。
 
+## 旧城东街漫步
+
+双击 `Start-City.cmd`，或在项目根目录执行 `node server.js --city --open`。静态服务器的街区入口为 [city/index.html](city/index.html)。WASD 移动，Shift 慢跑，拖动环视，方向键也可以前进和转向。触屏可使用左下方向键与右下配装按钮。
+
+同组设备连到同一局域网后，可在项目根目录执行 `node server.js --city --lan=<本机无线或有线网卡的IPv4地址>`，把终端打印的地址发给组员。运行期间保持服务开启。默认启动方式仍使用本机回环地址。
+
+普通步行使用 MotionSmith 向前行走 Take 3，慢跑使用向前慢跑 Take 2。Eno3D 装有步枪时改用持枪行走 Take 1，加速后步枪挂回背部，减速时重新拿起。三种步态都取自原动作中连续落脚的片段。
+
+按 E 停步抬腕，在投影里的左侧名册切换 INH3NU 和 Eno3D，右侧按钮直接改变街上角色的穿戴。按 E 或 Esc 收起，再次移动时沿用新装备。角色、材质和配件来自与独立配装页共用的文件，每位角色的装备独立保存。
+
+街区采用 dasy444 的 [Abandoned City Street for Games](https://sketchfab.com/3d-models/abandoned-city-street-for-games-0232bce6a27d477c947b6ef4e985fff2)，作者在 GLB 中注明 [Sketchfab Standard](https://sketchfab.com/licenses)。运行文件位于 `assets/environments/abandoned-city-street.glb`，内含地表、建筑、围栏和原始贴图。角色按地表高度行走，建筑几何同时用于角色碰撞、相机避障和腕部投影遮挡。
+
+街区采用 R3F，腕部面板用 Three.js CSS3DRenderer 展示同源配装页并连接当前角色。已包含浏览器运行用的构建文件。修改街区源码后，在 `city` 目录执行 `npm ci` 和 `npm run build`。
+
 ## 试穿原模型部件
+
+桌面左侧前两个入口切换 INH3NU 和 Eno3D，竖屏使用配装栏顶部的角色按钮。Eno3D 在首次选中时载入，同页再次切换会使用缓存。每个角色独立保存配装。点击角色档案可查看当前人员的登记照和虚构履历。
+
+启动脚本从 `C:\Models\Eno3D_export\Eno3D_assembled_webp.glb` 复制第二个角色到 `assets/eno3d-assembled.glb`。模型在其他位置时，可手动将装配版 GLB 复制到这个目标路径。Eno3D 的 24 个条目包括一款常驻发型和 23 件可操作配件。INH3NU 的马尾也会自动保留。
+
+Eno3D 可从「基础穿戴」和「外勤搭配」开始试装。头盔和帽子使用狼剪自带的适配形态。步枪和手枪各使用独立的右手挂点，同一时间握持一件。选择 LPVO 会装上步枪，换回手枪时会卸下镜组。「装具配色」包含原装和三个来源方案。A 型、B 型和 RP 型取自 `variant_materials.json` 的相应场景，每种移植 14 个材质槽的底色图与颜色，保留 GLB 中的法线等通道。使用的是装配版已有网格。独立零件库和 Unity 着色器的其余效果另存于源工程。
+
+### INH3NU
 
 点右侧名称可以装上或卸下该部件。狐面和星形面罩共用面部位置，切换其中一件会卸下另一件。右侧滚轮、拖动和上下箭头可访问后续选项。拖动角色可看背面；竖屏可在下方直接切换部位和配件。
 

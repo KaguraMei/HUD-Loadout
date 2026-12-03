@@ -1,7 +1,8 @@
+import {enoSlots,enoBase,enoField} from './eno-equipment.js';
 const part=(entry,name,node,extra={})=>({entry,name,node,...extra});
 export const slots=[
   {id:'head',title:'头饰',code:'HD',entry:'system',items:[
-    part('notes','马尾','ponytailverka_', {bone:'Head'}),
+    part('notes','马尾','ponytailverka_', {bone:'Head',fixed:true}),
     part('fileShelf','狐面','foxmask',{bone:'Head',exclusive:'mask'}),
     part('clipboard','星形面罩','mask STAR001',{bone:'Head',exclusive:'mask'})]},
   {id:'wear',title:'穿戴',code:'WR',entry:'display',items:[
@@ -21,12 +22,20 @@ export const titles=Object.fromEntries(slots.flatMap(s=>[[s.entry,s.title],...s.
 Object.assign(titles,{eventLog:'视角复位',storage:'基础穿戴',activityMonitor:'接口搭配'});
 const base=['notes','archive','mediaAssembly','minigame'];
 export const presets={storage:base,activityMonitor:[...base,'fileShelf','nowPlaying','volume','projection']};
-const storageKey='endfield.inh3nu.native-equipment.v1';
-export function loadEquipment(){
+const enoItems=enoSlots.flatMap(slot=>slot.items);
+const enoTitles=Object.fromEntries(enoSlots.flatMap(s=>[[s.entry,s.title],...s.items.map(i=>[i.entry,i.name])]));
+Object.assign(enoTitles,{storage:'基础穿戴',activityMonitor:'外勤搭配',eventLog:'视角复位'});
+export const catalogs={
+  inh3nu:{slots,items,titles,presets,name:'INH3NU',alias:'回线',role:'北环通信所 · 雪线巡检员'},
+  eno3d:{slots:enoSlots,items:enoItems,titles:enoTitles,presets:{storage:enoBase,activityMonitor:enoField},name:'Eno3D',alias:'渡鸦',role:'北环通信所 · 外勤护送员'},
+};
+const storageKey=id=>'endfield.'+id+'.native-equipment.v1';
+export function loadEquipment(id='inh3nu'){
+  const {items,presets}=catalogs[id];
   try {
-    const value=JSON.parse(localStorage.getItem(storageKey));
-    if(Array.isArray(value))return new Set(value.filter(e=>items.some(i=>i.entry===e)));
+    const value=JSON.parse(localStorage.getItem(storageKey(id)));
+    if(Array.isArray(value))return new Set(items.filter(i=>i.fixed||value.includes(i.entry)).map(i=>i.entry));
   }catch{}
-  return new Set(base);
+  return new Set(id==='eno3d'?presets.activityMonitor:presets.storage);
 }
-export function saveEquipment(set){try{localStorage.setItem(storageKey,JSON.stringify([...set]));}catch{}}
+export function saveEquipment(set,id='inh3nu'){try{localStorage.setItem(storageKey(id),JSON.stringify([...set]));}catch{}}
