@@ -13,7 +13,9 @@ node server.js
 
 ## 旧城东街漫步
 
-双击 `Start-City.cmd`，或在项目根目录执行 `node server.js --city --open`。静态服务器的街区入口为 [city/index.html](city/index.html)。WASD 移动，Shift 快走，拖动环视，方向键也可以前进和转向。触屏可使用左下方向键与右下配装按钮。
+双击 `Start-City.cmd`，或在项目根目录执行 `node server.js --city --open`。静态服务器的街区入口为 [city/index.html](city/index.html)。WASD 移动，Shift 慢跑，拖动环视，方向键也可以前进和转向。触屏可使用左下方向键与右下配装按钮。
+
+普通步行使用 MotionSmith 向前行走 Take 3，慢跑使用向前慢跑 Take 2。Eno3D 装有步枪时改用持枪行走 Take 1，加速后步枪挂回背部，减速时重新拿起。三种步态都取自原动作中连续落脚的片段。
 
 按 E 停步抬腕，在投影里的左侧名册切换 INH3NU 和 Eno3D，右侧按钮直接改变街上角色的穿戴。按 E 或 Esc 收起，再次移动时沿用新装备。角色、材质和配件来自与独立配装页共用的文件，每位角色的装备独立保存。
 

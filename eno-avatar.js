@@ -27,14 +27,14 @@ export function assembleEno(root,objects){
   for(const name of ['Thumb','Pointer','Middle','Ring','Pinky']){
     for(let i=1;i<=3;i++)fingers.push({bone:objects.get('enoR_Right'+name+i),grip:new T.Quaternion(),pose:new T.Quaternion()});
   }
-  let holding=false,posed=false;
+  let holding=false,posed=false,stowed=false,aiming=false;
   function restoreHand(){
     if(!posed)return;
     for(const {bone,pose} of fingers)bone.quaternion.copy(pose);
     posed=false;
   }
   function poseHand(){
-    if(!holding)return;
+    if(!holding||stowed||aiming)return;
     for(const {bone,pose,grip} of fingers){pose.copy(bone.quaternion);bone.quaternion.copy(grip);}
     posed=true;
   }
@@ -55,12 +55,30 @@ export function assembleEno(root,objects){
   const rail=objects.get('grytac_GSRRM_FC').getWorldPosition(new T.Vector3());
   optic.position.add(rail.sub(new T.Vector3(-.653,1.476,.018)));
   rifle.attach(optic);
+  const holsters=new Map();
   for(const item of enoSlots.at(-1).items.filter(item=>item.grip)){
     const socket=new T.Group();socket.name='palm_'+item.entry;
     root.add(socket);socket.position.fromArray(item.grip);
     socket.attach(parts.get(item.entry));socket.position.copy(palm);
     hand.attach(socket);sockets.push(socket);
+    const holster=new T.Group(),long=item.entry==='rifle';
+    holster.name='carry_'+item.entry;
+    holster.position.set(...(long?[-.015,1.26,-.142]:[-.153,.97,-.04]));
+    holster.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(
+      long?new T.Vector3(.36,.93,-.045):new T.Vector3(.06,-.96,-.19),new T.Vector3(),long?new T.Vector3(.93,-.36,0):new T.Vector3(0,0,-1)));
+    root.add(holster);objects.get(long?'enoR_Chest':'enoR_Hip').attach(holster);
+    holsters.set(socket,holster);
   }
+  // This MotionSmith take places the left palm near the shoulder and the
+  // right hand farther forward. Use the grip side of the recorded pose.
+  const leftHand=objects.get('enoR_LeftHand'),aimSocket=new T.Group();
+  aimSocket.name='aim_rifle';root.add(aimSocket);
+  aimSocket.position.copy(leftHand.getWorldPosition(new T.Vector3()))
+    .lerp(objects.get('enoR_LeftMiddle1').getWorldPosition(new T.Vector3()),.72);
+  leftHand.attach(aimSocket);
+  const supportTilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.20);
+  const rifleSocket=sockets.find(socket=>socket.name==='palm_rifle');
+  const target=new T.Vector3(),origin=new T.Vector3(),up=new T.Vector3(),rotation=new T.Quaternion(),basis=new T.Matrix4();
   // These clothing fit keys are part of the export. The scene saved the jacket
   // lowered and the trousers fitted to a different body shape.
   function morph(node,key,value){
@@ -70,7 +88,25 @@ export function assembleEno(root,objects){
   morph('WindbreakerVerKa','Wivka_UG',0);
   morph('WindbreakerVerKa','Wivka_Lowered',0);
   morph('YogaPants','YogaPants_buttBthigh',0);
-  return {parts,restoreHand,poseHand,equipFit(selection){
+  return {parts,restoreHand,poseHand,carry(hide){
+    if(hide===stowed)return;
+    restoreHand();stowed=hide;
+    for(const socket of sockets){
+      const part=parts.get(socket.name.slice(5));
+      (hide?holsters.get(socket):socket).add(part);
+    }
+  },aimRifle(aim){
+    if(aim!==aiming){
+      restoreHand();aiming=aim;
+      if(!stowed)(aim?aimSocket:rifleSocket).add(rifle);
+    }
+    if(!aim)return;
+    knuckle.getWorldPosition(target);aimSocket.getWorldPosition(origin);
+    up.set(0,1,0);
+    basis.lookAt(target,origin,up);
+    aimSocket.quaternion.copy(leftHand.getWorldQuaternion(rotation).invert())
+      .multiply(rotation.setFromRotationMatrix(basis)).multiply(supportTilt);
+  },equipFit(selection){
     const has=key=>selection.has(key);
     restoreHand();holding=has('rifle')||has('pistol');poseHand();
     objects.get('e3_tanktopVerKa').visible=!has('shirt')&&!has('jacket');

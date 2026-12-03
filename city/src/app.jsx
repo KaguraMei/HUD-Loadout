@@ -96,7 +96,8 @@ function Street(){
     const sin=Math.sin(control.yaw),cos=Math.cos(control.yaw);
     const lateral=Number(held.has('KeyD'))-Number(held.has('KeyA'));
     const front=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'));
-    const pace=held.has('ShiftLeft')||held.has('ShiftRight')?4.1:1.85;
+    const sprint=held.has('ShiftLeft')||held.has('ShiftRight');
+    const pace=crew.pace(sprint);
     s.wish.set(lateral*cos-front*sin,0,-front*cos-lateral*sin).normalize().multiplyScalar(pace);
     s.velocity.lerp(s.wish,1-Math.exp(-dt*13));
     if(open||!crew.id||s.velocity.lengthSq()<.001)s.velocity.set(0,0,0);
@@ -107,7 +108,7 @@ function Street(){
     if(speed>.12)s.heading+=shortest(s.heading,Math.atan2(dx,dz))*(1-Math.exp(-dt*12));
     const floor=Math.abs(s.player.x)>4.96 && Math.abs(s.player.x)<7?.17:.015;
     crew.group.position.set(s.player.x,MathUtils.damp(crew.group.position.y,floor,15,dt),s.player.z);
-    crew.group.rotation.y=s.heading;crew.update(dt,speed,open);
+    crew.group.rotation.y=s.heading;crew.update(dt,speed,open,sprint);
     const blend=s.openBlend,orbit=control.yaw+shortest(control.yaw,s.heading+.58)*blend;
     const cs=Math.cos(orbit),sn=Math.sin(orbit),shoulder=(mobile?.16:.39)*(1-blend)-blend*(mobile?.06:.32);
     const dist=(mobile?3.65:3.4)+blend*.31;

@@ -3,8 +3,8 @@ const part=(entry,name,node,extra={})=>({entry,name,node,...extra});
 export const enoSlots=[
   {id:'head',entry:'system',title:'头部',code:'HD',items:[
     part('wolf','狼剪长发','Armature.001',{fixed:true,bone:'Head',offset:[0,-.145,-.004]}),
-    part('helmet','Skyframe 头盔','Armature',{bone:'Head',exclusive:'hat'}),
-    part('cap','棒球帽','ball_cap_f',{bone:'Head',exclusive:'hat',offset:[0,.078,-.018]}),
+    part('helmet','Skyframe 头盔','Armature',{bone:'Head',exclusive:'hat',offset:[0,.048,.045]}),
+    part('cap','棒球帽','ball_cap_f',{bone:'Head',exclusive:'hat',offset:[0,.132,.037]}),
     part('headset','通讯耳机','HeadsetAlpha',{bone:'Head'}),
     part('mask','半面罩','halfmask_angled')]},
   {id:'wear',entry:'display',title:'穿戴',code:'WR',items:[
@@ -21,7 +21,7 @@ export const enoSlots=[
     part('kit','腰挂套件','Armature.007',{bone:'Hip',offset:[0,-1.10,-.16]}),
     part('sling','携行带','Armature.006',{bone:'Chest'})]},
   {id:'gear',entry:'about',title:'携行',code:'EQ',items:[
-    part('rifle','GSR 步枪','Armature.002',{exclusive:'hand',grip:[.215,1.149,.065]}),
+    part('rifle','GSR 步枪','Armature.002',{exclusive:'hand',grip:[.215,1.217,.023]}),
     part('pistol','G19X 手枪','Armature.003',{exclusive:'hand',grip:[.185,1.089,-.058]}),
     part('optic','LPVO 镜组','Armature.004',{requires:'rifle'}),
     part('tripod','折叠脚架','Armature.005',{bone:'Chest',offset:[.025,-.034,.28]})]},

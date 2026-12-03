@@ -2,6 +2,7 @@ import {CanvasTexture,Group,Mesh,MeshBasicMaterial,PlaneGeometry,Quaternion,Vect
 import {GLTFLoader} from 'hud/vendor/loaders/GLTFLoader.js';
 import {mountAvatar} from 'hud/avatar.js';
 import {catalogs,loadEquipment} from 'hud/equipment.js';
+import {gaits,strideLoop} from './gaits.js';
 
 const models={inh3nu:'inh3nu-material-preview.glb',eno3d:'eno3d-assembled.glb'};
 const asset=file=>new URL('../assets/'+file,document.baseURI).href;
@@ -14,14 +15,20 @@ export function createCrew(){
   const shadow=new Mesh(new PlaneGeometry(1.18,.83),new MeshBasicMaterial({
     map:new CanvasTexture(stamp),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.038;group.add(shadow);
-  let motions,active,id,mode,upper,lower,hand,armWeight=0,posed=false;
+  let motions,active,id,mode,upper,lower,hand,armWeight=0,posed=false,rifle=false;
   const upperPose=new Quaternion(),lowerPose=new Quaternion(),world=new Quaternion(),parent=new Quaternion();
   const a=new Vector3(),b=new Vector3(),direction=new Vector3(),turn=new Quaternion();
   function prepare(key){
     if(!cache.has(key)){
-      motions??=loader.loadAsync(asset('quaternius-ual.glb')).catch(e=>{motions=null;throw e;});
-      cache.set(key,Promise.all([loader.loadAsync(asset(models[key])),motions]).then(([model,library])=>{
-        const rig=mountAvatar(model,library,[],key);
+      motions??=Promise.all(['quaternius-ual.glb',...Object.keys(gaits).map(name=>'motionsmith/MotionSmith_'+name+'.glb')]
+        .map(file=>loader.loadAsync(asset(file)))).catch(e=>{motions=null;throw e;});
+      cache.set(key,Promise.all([loader.loadAsync(asset(models[key])),motions]).then(([model,[library,...takes]])=>{
+        const rig=mountAvatar(model,library,takes,key);
+        for(const mode of rig.preview.modes){
+          const gait=gaits[mode.clip.name];
+          if(!gait)continue;
+          mode.clip=strideLoop(mode.clip,gait);mode.duration=mode.clip.duration;mode.end='loop';
+        }
         return {rig,key};
       }).catch(e=>{cache.delete(key);throw e;}));
     }
@@ -36,7 +43,7 @@ export function createCrew(){
     active=rig;id=key;group.add(rig.object);mode=null;
     upper=rig.object.getObjectByName('enoR_LeftUpperArm');
     lower=rig.object.getObjectByName('enoR_LeftLowerArm');hand=rig.object.getObjectByName('enoR_LeftHand');
-    rig.equip(loadEquipment(key));rig.cables?.reset();
+    equip(loadEquipment(key));rig.cables?.reset();
     document.querySelector('#identity').textContent=catalogs[key].alias+' / '+catalogs[key].name;
     try{localStorage.setItem('endfield.city.crew',key);}catch{}
   }
@@ -50,16 +57,21 @@ export function createCrew(){
     joint.quaternion.slerp(world.premultiply(parent),armWeight);
     joint.updateWorldMatrix(false,true);
   }
-  function update(dt,speed,opened){
+  function equip(selection){rifle=selection.has('rifle');active?.equip(selection);}
+  function update(dt,speed,opened,sprint){
     if(!active)return;
     restore();
-    const next=speed>3?'Jog_Fwd_Loop':speed>.13?'Walk_Loop':'Idle_Loop';
+    const running=!opened && sprint && speed>1.48;
+    const next=running?'jog_forward_take2':speed>.10?(rifle?'rifle_aim_walk_take1':'walk_forward_take3'):'Idle_Loop';
+    active.carry?.(running);
     if(next!==mode){
       const index=active.preview.modes.findIndex(m=>m.clip.name===next);
-      if(index>=0)active.preview.choose(index);
+      if(index>=0)active.preview.choose(index,true);
       mode=next;
     }
-    active.preview.advance(dt);
+    const gait=gaits[next];
+    active.preview.advance(dt*(gait?MathUtils.clamp(speed/gait.pace,.55,1.12):1));
+    active.aimRifle?.(next==='rifle_aim_walk_take1');
     armWeight=MathUtils.damp(armWeight,opened?1:0,9,dt);
     if(armWeight>.002 && upper && lower && hand){
       upperPose.copy(upper.quaternion);lowerPose.copy(lower.quaternion);posed=true;
@@ -68,6 +80,6 @@ export function createCrew(){
     active.cables?.update(dt);
   }
   return {group,prepare,activate,update,get id(){return id;},get wrist(){return hand;},
-    get preview(){return active?.preview;},equip(s){active?.equip(s);},palette(k){return active?.palette?.(k);},
+    get preview(){return active?.preview;},equip,pace(sprint){return gaits[sprint?'jog_forward_take2':rifle?'rifle_aim_walk_take1':'walk_forward_take3'].pace;},palette(k){return active?.palette?.(k);},
     resetClock(){active?.cables?.reset();},reset(){},turn(){},draw(){}};
 }

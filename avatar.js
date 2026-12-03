@@ -11,7 +11,7 @@ const tracks=[
   ['usb-c_tail_','尾缆','volume'],
 ];
 const motions={Idle_Loop:'待机',Walk_Loop:'步行',Jog_Fwd_Loop:'慢跑',PickUp_Table:'桌面取物',Interact:'伸手交互',Idle_Torch_Loop:'举物待机'};
-const motionSmithTitles={selfie:'自拍',sit_floor:'坐到地上',walk_forward:'向前行走',death_stab_stomach:'腹部受击倒地',inspect_object_turn:'转动道具检视'};
+const motionSmithTitles={selfie:'自拍',sit_floor:'坐到地上',walk_forward:'向前行走',jog_forward:'向前慢跑',rifle_aim_walk:'持步枪行走',death_stab_stomach:'腹部受击倒地',inspect_object_turn:'转动道具检视'};
 
 function assembleOriginal(root,objects){
   const parts=new Map();
@@ -57,7 +57,7 @@ export function mountAvatar(gltf,library,localMotions=[],id='inh3nu'){
   root.updateMatrixWorld(true);
   root.traverse(o=>{if(o.userData.name)objects.set(o.userData.name,o);});
   const eno=id==='eno3d';
-  const {parts,fit,equipFit,restoreHand,poseHand}=eno?assembleEno(root,objects):assembleOriginal(root,objects);
+  const {parts,fit,equipFit,restoreHand,poseHand,carry,aimRifle}=eno?assembleEno(root,objects):assembleOriginal(root,objects);
   const modes=eno?gltf.animations.filter(clip=>clip.name.startsWith('enoR_|')).map(clip=>({
     clip,name:'身体 · 静态',group:'Eno3D · 原生 Take',duration:clip.duration,end:'static',
   })):originalModes(gltf.animations);
@@ -90,11 +90,16 @@ export function mountAvatar(gltf,library,localMotions=[],id='inh3nu'){
     action.reset().setEffectiveWeight(1).setLoop(T.LoopOnce,1).play();
     action.clampWhenFinished=true;
   }
-  function choose(i){
+  function choose(i,fade=false){
     if(!modes[i])return;
     cables?.restore();
     restoreHand?.();
-    mixer.stopAllAction();outgoing=null;cables?.reset();start(i);
+    if(fade && action && index!==i){
+      outgoing?.stop();outgoing=action;outgoing.time=time;outgoing.setEffectiveWeight(1);blend=0;
+      start(i);action.setEffectiveWeight(0);
+    }else{
+      mixer.stopAllAction();outgoing=null;cables?.reset();start(i);
+    }
     playing=modes[i].end!=='static'&&!reduced.matches;
     sample();
   }
@@ -120,7 +125,7 @@ export function mountAvatar(gltf,library,localMotions=[],id='inh3nu'){
   }
   choose(idle>=0?idle:0);
   fit?.();
-  return {object:root,cables,palette:eno?createEnoPalette(root):null,equip(selection){
+  return {object:root,cables,carry,aimRifle,palette:eno?createEnoPalette(root):null,equip(selection){
     for(const [key,o] of parts)o.visible=selection.has(key)||key===(eno?'wolf':'notes');
     equipFit?.(selection);
     cables?.equip(selection);
