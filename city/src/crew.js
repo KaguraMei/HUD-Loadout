@@ -24,6 +24,7 @@ export function createCrew(){
         .map(file=>loader.loadAsync(asset(file)))).catch(e=>{motions=null;throw e;});
       cache.set(key,Promise.all([loader.loadAsync(asset(models[key])),motions]).then(([model,[library,...takes]])=>{
         const rig=mountAvatar(model,library,takes,key);
+        rig.object.traverse(part=>{if(part.isMesh)part.receiveShadow=true;});
         for(const mode of rig.preview.modes){
           const gait=gaits[mode.clip.name];
           if(!gait)continue;

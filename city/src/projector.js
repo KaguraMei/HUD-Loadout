@@ -1,8 +1,7 @@
 import {BufferGeometry,Float32BufferAttribute,Line,LineBasicMaterial,Mesh,MeshBasicMaterial,Quaternion,RingGeometry,Scene,Vector3,DoubleSide} from 'three';
 import {CSS3DObject,CSS3DRenderer} from 'three/addons/renderers/CSS3DRenderer.js';
-import {clearance} from './environment/ruins.js';
 
-export function createProjector(crew,solids){
+export function createProjector(crew,clearance){
   const stage=document.querySelector('#street'),button=document.querySelector('#link');
   const css=new CSS3DRenderer({element:document.querySelector('#projection')}),layer=new Scene();
   const box=document.createElement('div'),frame=document.createElement('iframe');
@@ -49,7 +48,7 @@ export function createProjector(crew,solids){
     // as one plane when the player unfolds it beside a wall or a vehicle.
     for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
       aim.set((centerX+dx*fraction)*hSlope*aspect*rawDepth,(centerY+dy*halfY)*hSlope*rawDepth,-rawDepth).applyMatrix4(camera.matrixWorld);
-      free=Math.min(free,clearance(camera.position,aim,solids,.025));
+      free=Math.min(free,clearance(camera.position,aim,.025));
     }
     const depth=Math.max(.19,rawDepth*free-.05);
     anchor.set(centerX*hSlope*aspect*depth,centerY*hSlope*depth,-depth).applyMatrix4(camera.matrixWorld);

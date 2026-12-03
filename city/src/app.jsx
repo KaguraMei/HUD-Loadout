@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Vector3,MathUtils,Color,FogExp2,Points,PointsMaterial,BufferGeometry,Float32BufferAttribute,PMREMGenerator} from 'three';
 import {RoomEnvironment} from 'hud/vendor/RoomEnvironment.js';
-import {buildQuarter,blocked,clearance} from './environment/ruins.js';
+import {createStreet,spawn} from './environment/abandonedStreet.js';
 import {randomSequence} from './environment/surfaces.js';
 import {createCrew} from './crew.js';
 import {createProjector} from './projector.js';
@@ -63,31 +63,36 @@ function flakes(){
 }
 function Street(){
   const {scene,gl}=useThree();
-  const env=useMemo(buildQuarter,[]),crew=useMemo(createCrew,[]);
-  const projection=useMemo(()=>createProjector(crew,env.solids),[crew,env]);
+  const env=useMemo(createStreet,[]),crew=useMemo(createCrew,[]);
+  const projection=useMemo(()=>createProjector(crew,env.clearance),[crew,env]);
   const snow=useMemo(flakes,[]);
-  const state=useMemo(()=>({player:new Vector3(-.85,0,5.8),velocity:new Vector3(),wish:new Vector3(),
+  const state=useMemo(()=>({player:spawn.clone(),velocity:new Vector3(),wish:new Vector3(),
     heading:Math.PI,cameraAim:new Vector3(),cameraWish:new Vector3(),look:new Vector3(),origin:new Vector3(),
     openBlend:0,lastBearing:-1,first:true}),[]);
   useEffect(()=>{
-    scene.background=new Color('#9aa8ad');scene.fog=new FogExp2('#969fa2',.026);
+    scene.background=new Color('#afbec7');scene.fog=new FogExp2('#aeb8bc',.017);
     const room=new RoomEnvironment(),pmrem=new PMREMGenerator(gl),envmap=pmrem.fromScene(room,.05);
-    scene.environment=envmap.texture;scene.environmentIntensity=.35;room.dispose();pmrem.dispose();
+    scene.environment=envmap.texture;scene.environmentIntensity=.32;room.dispose();pmrem.dispose();
+    gl.shadowMap.autoUpdate=false;
     const cleanup=inputs(projection);
     let disposed=false;
     async function enter(){
       let id='inh3nu';try{if(localStorage.getItem('endfield.city.crew')==='eno3d')id='eno3d';}catch{}
       try{
-        const next=await crew.prepare(id);if(disposed)return;crew.activate(next);
+        const [next]=await Promise.all([crew.prepare(id),env.load()]);if(disposed)return;
+        const y=env.heightAt(spawn.x,spawn.z);
+        if(y===null||!env.canStand(spawn.x,spawn.z,y))throw Error('街区入口不可通行');
+        state.player.y=y;crew.group.position.copy(state.player);crew.activate(next);
+        gl.shadowMap.needsUpdate=true;
         if(id==='eno3d'){let key;try{key=localStorage.getItem('endfield.eno3d.palette');}catch{}if(key)await crew.palette(key);}
         link.disabled=false;status.replaceChildren();
       }catch(err){
-        status.textContent='无法载入巡线角色 · '+err.message;
+        status.textContent='无法载入街区或角色 · '+err.message;
         const retry=document.createElement('button');retry.textContent='重试';retry.onclick=enter;status.append(retry);
       }
     }
     enter();return ()=>{disposed=true;cleanup();envmap.dispose();};
-  },[scene,gl,crew,projection]);
+  },[scene,gl,crew,projection,env,state]);
   useFrame(({camera,size},delta)=>{
     const s=state,dt=Math.min(.08,delta),open=projection.open;
     const mobile=size.width/size.height<.83;
@@ -102,12 +107,12 @@ function Street(){
     s.velocity.lerp(s.wish,1-Math.exp(-dt*13));
     if(open||!crew.id||s.velocity.lengthSq()<.001)s.velocity.set(0,0,0);
     const ox=s.player.x,oz=s.player.z;
-    if(!blocked(ox+s.velocity.x*dt,oz,env.solids))s.player.x+=s.velocity.x*dt;
-    if(!blocked(s.player.x,oz+s.velocity.z*dt,env.solids))s.player.z+=s.velocity.z*dt;
+    if(s.velocity.x && env.canStand(ox+s.velocity.x*dt,oz,s.player.y))s.player.x+=s.velocity.x*dt;
+    if(s.velocity.z && env.canStand(s.player.x,oz+s.velocity.z*dt,s.player.y))s.player.z+=s.velocity.z*dt;
     const dx=s.player.x-ox,dz=s.player.z-oz,speed=Math.hypot(dx,dz)/Math.max(dt,.0001);
     if(speed>.12)s.heading+=shortest(s.heading,Math.atan2(dx,dz))*(1-Math.exp(-dt*12));
-    const floor=Math.abs(s.player.x)>4.96 && Math.abs(s.player.x)<7?.17:.015;
-    crew.group.position.set(s.player.x,MathUtils.damp(crew.group.position.y,floor,15,dt),s.player.z);
+    if(dx||dz)s.player.y=env.heightAt(s.player.x,s.player.z)??s.player.y;
+    crew.group.position.copy(s.player);
     crew.group.rotation.y=s.heading;crew.update(dt,speed,open,sprint);
     const blend=s.openBlend,orbit=control.yaw+shortest(control.yaw,s.heading+.58)*blend;
     const cs=Math.cos(orbit),sn=Math.sin(orbit),shoulder=(mobile?.16:.39)*(1-blend)-blend*(mobile?.06:.32);
@@ -115,7 +120,7 @@ function Street(){
     s.origin.copy(crew.group.position);s.origin.y+=1.35;
     s.cameraWish.copy(s.origin);s.cameraWish.x+=sn*dist+cs*shoulder;
     s.cameraWish.z+=cs*dist-sn*shoulder;s.cameraWish.y+=.58+control.pitch*2;
-    let clip=clearance(s.origin,s.cameraWish,env.solids,.18);
+    let clip=env.clearance(s.origin,s.cameraWish,.18);
     s.cameraWish.lerpVectors(s.origin,s.cameraWish,Math.max(.045,clip-.025));
     s.cameraAim.copy(s.origin);
     s.cameraAim.x+=cs*shoulder-sn*(1-blend)*1.8;
@@ -124,7 +129,7 @@ function Street(){
     if(s.first){camera.position.copy(s.cameraWish);s.look.copy(s.cameraAim);s.first=false;}
     const damp=1-Math.exp(-dt*12);
     camera.position.lerp(s.cameraWish,damp);
-    clip=clearance(s.origin,camera.position,env.solids,.14);
+    clip=env.clearance(s.origin,camera.position,.14);
     if(clip<1)camera.position.lerpVectors(s.origin,camera.position,Math.max(.03,clip-.015));
     s.look.lerp(s.cameraAim,damp);camera.lookAt(s.look);
     projection.update(camera,size.width,size.height);
@@ -135,9 +140,13 @@ function Street(){
     const degrees=Math.round(MathUtils.euclideanModulo(-control.yaw*180/Math.PI,360))%360;
     if(s.lastBearing!==degrees){bearing.value=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]+' · '+String(degrees).padStart(3,'0')+'°';s.lastBearing=degrees;}
   });
-  return <><hemisphereLight args={['#faf1df','#80909b',1.52]}/><directionalLight color="#fff0c8" intensity={2.65} position={[-9,13,-15]}/>
-    <directionalLight color="#bfd7e6" intensity={.78} position={[3,5,7]}/>
+  return <><hemisphereLight args={['#dbe8f4','#6f747a',1.15]}/>
+    <directionalLight color="#fff0d8" intensity={2.0} position={[-24,32,18]} castShadow
+      shadow-mapSize={[2048,2048]} shadow-camera-left={-45} shadow-camera-right={45}
+      shadow-camera-top={48} shadow-camera-bottom={-48} shadow-camera-near={.5}
+      shadow-camera-far={110} shadow-normalBias={.035} shadow-bias={-.00012}/>
+    <directionalLight color="#bfd7e6" intensity={.44} position={[3,5,7]}/>
     <primitive object={env.object}/><primitive object={crew.group}/><primitive object={projection.effects}/><primitive object={snow}/></>;
 }
 
-createRoot(surface).render(<Canvas camera={{fov:49,near:.035,far:170}} dpr={[1,1.5]} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}><Street/></Canvas>);
+createRoot(surface).render(<Canvas shadows camera={{fov:49,near:.035,far:170}} dpr={[1,1.5]} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}><Street/></Canvas>);

@@ -21,7 +21,9 @@ node server.js
 
 按 E 停步抬腕，在投影里的左侧名册切换 INH3NU 和 Eno3D，右侧按钮直接改变街上角色的穿戴。按 E 或 Esc 收起，再次移动时沿用新装备。角色、材质和配件来自与独立配装页共用的文件，每位角色的装备独立保存。
 
-街区复用了 Whiteout-R3F 的道路、建筑和程序材质，增加断桥与可以进入的货场。街区采用 R3F，腕部面板用 Three.js CSS3DRenderer 展示同源配装页并连接当前角色。已包含浏览器运行用的构建文件。修改街区源码后，在 `city` 目录执行 `npm ci` 和 `npm run build`。
+街区采用 dasy444 的 [Abandoned City Street for Games](https://sketchfab.com/3d-models/abandoned-city-street-for-games-0232bce6a27d477c947b6ef4e985fff2)，作者在 GLB 中注明 [Sketchfab Standard](https://sketchfab.com/licenses)。运行文件位于 `assets/environments/abandoned-city-street.glb`，内含地表、建筑、围栏和原始贴图。角色按地表高度行走，建筑几何同时用于角色碰撞、相机避障和腕部投影遮挡。
+
+街区采用 R3F，腕部面板用 Three.js CSS3DRenderer 展示同源配装页并连接当前角色。已包含浏览器运行用的构建文件。修改街区源码后，在 `city` 目录执行 `npm ci` 和 `npm run build`。
 
 ## 试穿原模型部件
 

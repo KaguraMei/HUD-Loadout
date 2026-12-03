@@ -13,7 +13,7 @@ if(lan && !Object.values(networkInterfaces()).flat().some(iface=>iface.family===
   throw new Error('Choose a local network adapter IPv4 address for --lan.');
 }
 const host=lan||'127.0.0.1';
-const pages=new Set(['index.html','styles.css','city/index.html','city/quarter.css','city/build/quarter.js']);
+const pages=new Set(['index.html','styles.css','city/index.html','city/quarter.css','city/build/quarter.js','assets/environments/abandoned-city-street.glb']);
 const modules=new Set('avatar cables character eno-avatar eno-bind-poses eno-equipment eno-palette equipment main motion retarget scene transport watch'.split(' ').map(name=>name+'.js'));
 function isPreviewFile(path){
   if(pages.has(path)||modules.has(path))return true;
@@ -21,7 +21,7 @@ function isPreviewFile(path){
   if(/^(vendor|scene-assets|motion-assets|watch-assets)\//.test(path))return /\.(js|bin|png|webp|woff2|css|json|svg)$/i.test(path);
   return /^assets\/(eno3d-assembled\.glb|inh3nu-material-preview\.glb|quaternius-ual\.glb|(?:eno3d|inh3nu)-portrait\.webp|motionsmith\.json|motionsmith\/[\w-]+\.glb|eno-colors\/[\w-]+\.(?:webp|json))$/.test(path);
 }
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.svg':'image/svg+xml','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.bin':'application/octet-stream'};
+const types={'.glb':'model/gltf-binary','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.svg':'image/svg+xml','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.bin':'application/octet-stream'};
 const server=createServer(async(req,res)=>{
   try{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{Allow:'GET, HEAD'}).end();return;}
