@@ -8,7 +8,7 @@ import { catalogs,loadEquipment,saveEquipment } from './equipment.js';
 
 // The same-origin city entry supplies the active world rig to the projected HUD.
 const wrist=new URLSearchParams(location.search).has('wrist') && window.frameElement?.loadoutSession;
-if(wrist)document.documentElement.classList.add('wrist');
+if(wrist){wrist.initializing=true;document.documentElement.classList.add('wrist');}
 const stage=document.querySelector('#stage'),canvas=document.querySelector('#canvas');
 const gate=document.querySelector('#gate'),openButton=document.querySelector('#open');
 const compact=document.querySelector('#compact'), live=document.querySelector('#live');
@@ -212,9 +212,9 @@ async function toggle(show) {
     if(!raf)raf=requestAnimationFrame(draw);
   } catch(e){report(e);} finally{changing=false;}
 }
-function draw(ms){
+function draw(ms,prime=false){
   raf=0;
-  if(wrist && !wrist.open)return;
+  if(wrist && !wrist.open && !prime)return;
   const t=ms/1000;
   const f=motion.frame(t,width,height);
   renderer.setViewport(0,0,width,height);renderer.clear();
@@ -228,9 +228,9 @@ function draw(ms){
     character.draw(renderer,f,t,width,height,reduced.matches);
     transport.update();compact.hidden=false;
   }
-  animateSheet(t);raf=requestAnimationFrame(draw);
+  animateSheet(t);if(!prime)raf=requestAnimationFrame(draw);
 }
-function report(e){gate.hidden=false;document.querySelector('#status').textContent='载入失败 · '+e.message;openButton.hidden=false;openButton.textContent='重新载入';openButton.onclick=()=>location.reload();console.error(e);}
+function report(e){wrist?.failed?.(e);gate.hidden=false;document.querySelector('#status').textContent='载入失败 · '+e.message;openButton.hidden=false;openButton.textContent='重新载入';openButton.onclick=()=>location.reload();console.error(e);}
 async function init(){
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,stencil:true,premultipliedAlpha:true});
   renderer.setClearColor(0x090909,wrist?0:1);renderer.autoClear=false;resize();
@@ -242,14 +242,13 @@ async function init(){
   transport=wrist?{show(){},bind(){},update(){}}:createTransport(character.preview,entry=>{
     if(entry&&!equipment.has(entry))act(entry);
   });
-  initCenter();updateIdentity();character.equip(equipment);updateReadout(current.entry);
+  initCenter();updateIdentity();if(!wrist)character.equip(equipment);updateReadout(current.entry);
   if(wrist){
     wrist.wake=()=>{character.resetClock();if(!raf)raf=requestAnimationFrame(draw);};
     document.addEventListener('keydown',event=>{
       if(dossier.open || event.repeat || (event.code!=='KeyE' && event.key!=='Escape'))return;
       event.preventDefault();event.stopImmediatePropagation();wrist.close();
     },true);
-    wrist.ready=true;
   }
   openButton.onclick=()=>toggle(true);
   document.addEventListener('pointermove',e=>{
@@ -268,6 +267,11 @@ async function init(){
   });
   document.addEventListener('visibilitychange',()=>character.resetClock());
   reduced.addEventListener('change',e=>{motion.reduceMotion=e.matches;if(e.matches)character.preview?.pause();});
-  motion.showStable(clock());gate.hidden=true;raf=requestAnimationFrame(draw);
+  motion.showStable(clock());gate.hidden=true;
+  if(wrist){
+    draw(performance.now(),true);
+    await document.fonts.ready;
+    wrist.prepared();
+  }else raf=requestAnimationFrame(draw);
 }
 init().catch(report);

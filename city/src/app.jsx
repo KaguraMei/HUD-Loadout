@@ -12,6 +12,7 @@ const stage=document.querySelector('#street'),surface=document.querySelector('#w
 const status=document.querySelector('#loading'),link=document.querySelector('#link');
 const bearing=document.querySelector('#heading');
 const held=new Set(),control={yaw:0,pitch:.035,drag:null};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const shortest=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 function inputs(projector){
   function toggle(){
@@ -34,7 +35,7 @@ function inputs(projector){
   }
   function move(e){
     const d=control.drag;if(!d||d.id!==e.pointerId)return;
-    control.yaw-=(e.clientX-d.x)*.004;control.pitch=MathUtils.clamp(control.pitch+(e.clientY-d.y)*.003,-.29,.33);
+    control.yaw-=(e.clientX-d.x)*.0027;control.pitch=MathUtils.clamp(control.pitch+(e.clientY-d.y)*.0019,-.23,.26);
     d.x=e.clientX;d.y=e.clientY;
   }
   const release=()=>{control.drag=null;};
@@ -67,8 +68,8 @@ function Street(){
   const projection=useMemo(()=>createProjector(crew,env.clearance),[crew,env]);
   const snow=useMemo(flakes,[]);
   const state=useMemo(()=>({player:spawn.clone(),velocity:new Vector3(),wish:new Vector3(),
-    heading:Math.PI,cameraAim:new Vector3(),cameraWish:new Vector3(),look:new Vector3(),origin:new Vector3(),
-    openBlend:0,lastBearing:-1,first:true}),[]);
+    heading:Math.PI,cameraWish:new Vector3(),look:new Vector3(),origin:new Vector3(),
+    viewYaw:0,viewPitch:control.pitch,eyeY:0,boom:1,lastBearing:-1,first:true}),[]);
   useEffect(()=>{
     scene.background=new Color('#afbec7');scene.fog=new FogExp2('#aeb8bc',.017);
     const room=new RoomEnvironment(),pmrem=new PMREMGenerator(gl),envmap=pmrem.fromScene(room,.05);
@@ -79,15 +80,21 @@ function Street(){
     async function enter(){
       let id='inh3nu';try{if(localStorage.getItem('endfield.city.crew')==='eno3d')id='eno3d';}catch{}
       try{
-        const [next]=await Promise.all([crew.prepare(id),env.load()]);if(disposed)return;
-        const y=env.heightAt(spawn.x,spawn.z);
-        if(y===null||!env.canStand(spawn.x,spawn.z,y))throw Error('街区入口不可通行');
-        state.player.y=y;crew.group.position.copy(state.player);crew.activate(next);
-        gl.shadowMap.needsUpdate=true;
-        if(id==='eno3d'){let key;try{key=localStorage.getItem('endfield.eno3d.palette');}catch{}if(key)await crew.palette(key);}
+        async function loadWorld(){
+          if(crew.id)return;
+          const [next]=await Promise.all([crew.prepare(id),env.load()]);if(disposed)return;
+          const y=env.heightAt(spawn.x,spawn.z);
+          if(y===null||!env.canStand(spawn.x,spawn.z,y))throw Error('街区入口不可通行');
+          state.player.y=y;crew.group.position.copy(state.player);crew.activate(next);
+          state.first=true;gl.shadowMap.needsUpdate=true;
+          if(id==='eno3d'){let key;try{key=localStorage.getItem('endfield.eno3d.palette');}catch{}if(key)await crew.palette(key);}
+        }
+        link.querySelector('span').textContent='腕部终端连接中…';
+        await Promise.all([loadWorld(),projection.prepare(id)]);if(disposed)return;
+        link.querySelector('span').textContent='展开腕部配装';
         link.disabled=false;status.replaceChildren();
       }catch(err){
-        status.textContent='无法载入街区或角色 · '+err.message;
+        if(disposed)return;status.textContent='接入失败 · '+err.message;
         const retry=document.createElement('button');retry.textContent='重试';retry.onclick=enter;status.append(retry);
       }
     }
@@ -96,9 +103,15 @@ function Street(){
   useFrame(({camera,size},delta)=>{
     const s=state,dt=Math.min(.08,delta),open=projection.open;
     const mobile=size.width/size.height<.83;
-    s.openBlend=MathUtils.damp(s.openBlend,open?1:0,7,dt);
-    if(!open)control.yaw+=((+held.has('ArrowLeft'))-(+held.has('ArrowRight')))*dt*1.65;
-    const sin=Math.sin(control.yaw),cos=Math.cos(control.yaw);
+
+    if(!open)control.yaw+=((+held.has('ArrowLeft'))-(+held.has('ArrowRight')))*dt*(reduced.matches?.74:1.05);
+    // Limit rapid input bursts and keep movement aligned with the displayed heading.
+    if(open){control.yaw=s.viewYaw;control.pitch=s.viewPitch;}
+    const turn=MathUtils.clamp(shortest(s.viewYaw,control.yaw),-.28,.28);
+    control.yaw=s.viewYaw+turn;
+    s.viewYaw+=MathUtils.clamp(turn*(1-Math.exp(-14*dt)),-1.65*dt,1.65*dt);
+    s.viewPitch=MathUtils.damp(s.viewPitch,control.pitch,10,dt);
+    const sin=Math.sin(s.viewYaw),cos=Math.cos(s.viewYaw);
     const lateral=Number(held.has('KeyD'))-Number(held.has('KeyA'));
     const front=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'));
     const sprint=held.has('ShiftLeft')||held.has('ShiftRight');
@@ -113,31 +126,42 @@ function Street(){
     if(speed>.12)s.heading+=shortest(s.heading,Math.atan2(dx,dz))*(1-Math.exp(-dt*12));
     if(dx||dz)s.player.y=env.heightAt(s.player.x,s.player.z)??s.player.y;
     crew.group.position.copy(s.player);
-    crew.group.rotation.y=s.heading;crew.update(dt,speed,open,sprint);
-    const blend=s.openBlend,orbit=control.yaw+shortest(control.yaw,s.heading+.58)*blend;
-    const cs=Math.cos(orbit),sn=Math.sin(orbit),shoulder=(mobile?.16:.39)*(1-blend)-blend*(mobile?.06:.32);
-    const dist=(mobile?3.65:3.4)+blend*.31;
-    s.origin.copy(crew.group.position);s.origin.y+=1.35;
-    s.cameraWish.copy(s.origin);s.cameraWish.x+=sn*dist+cs*shoulder;
-    s.cameraWish.z+=cs*dist-sn*shoulder;s.cameraWish.y+=.58+control.pitch*2;
-    let clip=env.clearance(s.origin,s.cameraWish,.18);
-    s.cameraWish.lerpVectors(s.origin,s.cameraWish,Math.max(.045,clip-.025));
-    s.cameraAim.copy(s.origin);
-    s.cameraAim.x+=cs*shoulder-sn*(1-blend)*1.8;
-    s.cameraAim.z-=sn*shoulder+cs*(1-blend)*1.8;
-    s.cameraAim.y-=.09+control.pitch*2.4;
-    if(s.first){camera.position.copy(s.cameraWish);s.look.copy(s.cameraAim);s.first=false;}
-    const damp=1-Math.exp(-dt*12);
-    camera.position.lerp(s.cameraWish,damp);
-    clip=env.clearance(s.origin,camera.position,.14);
-    if(clip<1)camera.position.lerpVectors(s.origin,camera.position,Math.max(.03,clip-.015));
-    s.look.lerp(s.cameraAim,damp);camera.lookAt(s.look);
+    // Turn the character toward the inspector while the street stays still.
+    const facing=open?s.viewYaw+.28:s.heading;
+    crew.group.rotation.y+=shortest(crew.group.rotation.y,facing)*(1-Math.exp(-dt*(open?5:12)));
+    crew.update(dt,speed,open,sprint);
+
+    // Follow the ground slowly in Y. The eye is independent of animation and
+    // small road undulations; a blocked boom retracts immediately and eases out.
+    if(!open || s.first){
+      const height=s.player.y+1.34;
+      if(s.first)s.eyeY=height;
+      const rise=height-s.eyeY;
+      const travel=Math.sign(rise)*Math.max(0,Math.abs(rise)-.045);
+      s.eyeY+=MathUtils.clamp(travel*(1-Math.exp(-3.4*dt)),-.75*dt,.75*dt);
+      s.origin.set(s.player.x,s.eyeY,s.player.z);
+      const back=mobile?3.95:3.85,shoulder=mobile?.12:.32;
+      s.cameraWish.set(s.origin.x+sin*back+cos*shoulder,
+        s.eyeY+.55+s.viewPitch*1.6,s.origin.z+cos*back-sin*shoulder);
+      const allowed=Math.max(.04,env.clearance(s.origin,s.cameraWish,.18)-.018);
+      if(s.first||allowed<s.boom)s.boom=allowed;
+      else s.boom+=Math.min((allowed-s.boom)*(1-Math.exp(-3.5*dt)),.42*dt);
+      s.first=false;
+      camera.position.lerpVectors(s.origin,s.cameraWish,s.boom);
+      s.look.set(camera.position.x-sin,camera.position.y-.13-s.viewPitch*.72,camera.position.z-cos);
+      camera.lookAt(s.look);
+    }
     projection.update(camera,size.width,size.height);
-    snow.position.copy(s.player);
-    const p=snow.geometry.attributes.position;
-    for(let i=0;i<p.count;i++){const y=p.getY(i)-dt*(.4+i%5*.085);p.setY(i,y<0?15:y);}
-    p.needsUpdate=true;
-    const degrees=Math.round(MathUtils.euclideanModulo(-control.yaw*180/Math.PI,360))%360;
+    snow.visible=!reduced.matches;
+    if(snow.visible){
+      const p=snow.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){const y=p.getY(i)-dt*(.4+i%5*.085);p.setY(i,y<s.player.y?s.player.y+15:y);
+        const x=p.getX(i),z=p.getZ(i);
+        if(Math.abs(x-s.player.x)>17)p.setX(i,s.player.x+MathUtils.euclideanModulo(x-s.player.x+17,34)-17);
+        if(Math.abs(z-s.player.z)>19)p.setZ(i,s.player.z+MathUtils.euclideanModulo(z-s.player.z+19,38)-19);}
+      p.needsUpdate=true;
+    }
+    const degrees=Math.round(MathUtils.euclideanModulo(-s.viewYaw*180/Math.PI,360))%360;
     if(s.lastBearing!==degrees){bearing.value=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]+' · '+String(degrees).padStart(3,'0')+'°';s.lastBearing=degrees;}
   });
   return <><hemisphereLight args={['#dbe8f4','#6f747a',1.15]}/>
@@ -149,4 +173,4 @@ function Street(){
     <primitive object={env.object}/><primitive object={crew.group}/><primitive object={projection.effects}/><primitive object={snow}/></>;
 }
 
-createRoot(surface).render(<Canvas shadows camera={{fov:49,near:.035,far:170}} dpr={[1,1.5]} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}><Street/></Canvas>);
+createRoot(surface).render(<Canvas shadows camera={{fov:55,near:.035,far:170}} dpr={[1,1.5]} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}}><Street/></Canvas>);
