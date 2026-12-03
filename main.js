@@ -4,13 +4,74 @@ import { WatchMotion, moduleTransition } from './motion.js';
 import { createWatch } from './watch.js';
 import { createScene } from './scene.js';
 import { createCharacter } from './character.js';
-import { slots,items,titles,presets,loadEquipment,saveEquipment } from './equipment.js';
+import { catalogs,loadEquipment,saveEquipment } from './equipment.js';
 
+// The same-origin city entry supplies the active world rig to the projected HUD.
+const wrist=new URLSearchParams(location.search).has('wrist') && window.frameElement?.loadoutSession;
+if(wrist)document.documentElement.classList.add('wrist');
 const stage=document.querySelector('#stage'),canvas=document.querySelector('#canvas');
 const gate=document.querySelector('#gate'),openButton=document.querySelector('#open');
 const compact=document.querySelector('#compact'), live=document.querySelector('#live');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const dossier=document.querySelector('#dossier');
+const originalFile=dossier.querySelector('.file-body').innerHTML;
+const notice=document.querySelector('#actor-notice');
+let actor=wrist?.actor || 'inh3nu',switchTicket=0;
+let {slots,items,titles,presets}=catalogs[actor];
+const paletteNames={original:'原装',ALTGEARA:'A 型',ALTGEARB:'B 型',lowres_RPready:'RP 型'};
+let palette='original',paletteTicket=0;
+try{const saved=localStorage.getItem('endfield.eno3d.palette');if(Object.hasOwn(paletteNames,saved))palette=saved;}catch{}
+function paletteField(){
+  const label=document.createElement('label');label.className='palette-field';label.append('装具配色');
+  const select=document.createElement('select');select.setAttribute('aria-label','装具配色');
+  for(const [id,name] of Object.entries(paletteNames))select.add(new Option(name,id));
+  select.value=palette;select.onchange=()=>applyPalette(select.value);
+  label.append(select);return label;
+}
+async function applyPalette(value){
+  const ticket=++paletteTicket;
+  try{
+    await character.palette(value);
+    if(ticket!==paletteTicket||actor!=='eno3d')return;
+    palette=value;
+    try{localStorage.setItem('endfield.eno3d.palette',value);}catch{}
+  }catch{
+    if(ticket!==paletteTicket||actor!=='eno3d')return;
+    notice.textContent='未能载入装具配色，请重新选择';notice.hidden=false;
+  }
+  for(const select of document.querySelectorAll('.palette-field select'))select.value=palette;
+}
+async function switchActor(id){
+  const ticket=++switchTicket;notice.hidden=true;
+  if(id===actor)return;
+  notice.textContent='载入 '+catalogs[id].name+'…';notice.hidden=false;
+  let next;
+  try {next=await character.prepare(id);}
+  catch(error){
+    if(ticket===switchTicket){notice.textContent='载入失败，请检查本机模型并重新选择 '+catalogs[id].name;console.error(error);}
+    return;
+  }
+  if(ticket!==switchTicket)return;
+  character.activate(next);actor=id;
+  ({slots,items,titles,presets}=catalogs[id]);
+  equipment=loadEquipment(id);current=slots[1];lastIntent=null;
+  shell.setCatalog(id);character.equip(equipment);
+  initCompact();transport.bind(character.preview);updateIdentity();updateReadout(current.entry);
+  notice.hidden=true;live.textContent='已切换至 '+catalogs[id].name;
+  if(id==='eno3d')applyPalette(palette);
+}
+function updateIdentity(){
+  document.documentElement.dataset.actor=actor;
+  const {name,alias,role}=catalogs[actor];
+  shell.setProfile({managerName:name,managerNumber:'UNIT: '+name});
+  const summary=shell.moduleRoot.querySelector('.profile-summary');
+  const model=document.createElement('span');model.textContent='/ '+name;
+  summary.querySelector('b').replaceChildren(alias+' ',model);
+  summary.querySelector('p').textContent=role;
+  summary.querySelector('.palette-field')?.remove();
+  if(actor==='eno3d')summary.append(paletteField());
+  dossier.querySelector('.file-body').innerHTML=actor==='inh3nu'?originalFile:document.querySelector('#eno-file').innerHTML;
+}
 function openDossier(){if(!dossier.open)dossier.showModal();}
 dossier.addEventListener('click',e=>{
   if(e.target!==dossier)return;
@@ -19,11 +80,12 @@ dossier.addEventListener('click',e=>{
 });
 const motion=new WatchMotion({reduceMotion:reduced.matches});
 motion.navigationCount=items.length+1;
-let equipment=loadEquipment(),current=slots[1],lastIntent=null,transition=null;
+let equipment=loadEquipment(actor),current=slots[1],lastIntent=null,transition=null;
 let shell,watch,character,renderer,raf=0,width=0,height=0,drag=null,changing=false;
 let sheetHost,weight,transport;
 const clock=()=>performance.now()/1000;
 function active(target) {
+  if(target.startsWith('actor-'))return target==='actor-'+actor;
   const preset=presets[target];
   if(preset)return preset.length===equipment.size&&preset.every(k=>equipment.has(k));
   return current.entry===target||equipment.has(target);
@@ -57,6 +119,7 @@ function animateSheet(t) {
   if(t-start>.52){outgoing.remove();incoming.removeAttribute('style');transition=null;}
 }
 function act(target) {
+  if(target.startsWith('actor-')){switchActor(target.slice(6));return;}
   if(target==='eventLog'){character.reset();live.textContent='已复位视角';return;}
   if(presets[target])equipment=new Set(presets[target]);
   else {
@@ -64,19 +127,28 @@ function act(target) {
     if(!slot)return;
     current=slot;
     const item=slot.items.find(i=>i.entry===target);
+    if(!item){
+      const index=items.indexOf(slot.items[0]),rows=Math.ceil((items.length+1)/2);
+      motion.setScrollPosition(1-Math.min(1,Math.floor(index/2)/Math.max(1,rows-5)));
+    }
     if(item){
+      if(item.fixed){live.textContent=item.name+'为常驻发型';return;}
       if(equipment.has(target))equipment.delete(target);
       else{
-        if(item.exclusive)for(const other of items)if(other.exclusive===item.exclusive)equipment.delete(other.entry);
+        const required=items.find(i=>i.entry===item.requires);
+        const group=required?.exclusive||item.exclusive;
+        if(group)for(const other of items)if(other.exclusive===group)equipment.delete(other.entry);
+        if(required)equipment.add(required.entry);
         equipment.add(target);
       }
+      for(const other of items)if(other.requires&&!equipment.has(other.requires))equipment.delete(other.entry);
     }
   }
-  character.equip(equipment);saveEquipment(equipment);updateReadout(target);shell.refresh();
+  character.equip(equipment);saveEquipment(equipment,actor);updateReadout(target);shell.refresh();
   live.textContent=titles[target]+'，已装配 '+equipment.size+' 件';
 }
 function initCompact() {
-  compact.innerHTML='<header><strong>角色配装</strong><small></small></header><nav aria-label="部位"></nav><div class="choices" aria-label="可选部件"></div><footer></footer>';
+  compact.innerHTML='<header><strong>角色配装</strong><small></small></header><div class="roster" aria-label="切换角色"></div><nav aria-label="部位"></nav><div class="choices" aria-label="可选部件"></div><footer></footer>';
   const profileButton=document.createElement('button');
   profileButton.textContent='角色档案';profileButton.setAttribute('aria-haspopup','dialog');
   profileButton.onclick=openDossier;compact.querySelector('header').append(profileButton);
@@ -85,16 +157,18 @@ function initCompact() {
     parent.append(b);return b;
   }
   for(const s of slots) add(compact.querySelector('nav'),s.title,s.entry);
+  for(const [id,c] of Object.entries(catalogs))add(compact.querySelector('.roster'),c.name+' · '+c.alias,'actor-'+id);
+  if(actor==='eno3d')compact.querySelector('.roster').after(paletteField());
   for(let i=0;i<Math.max(...slots.map(s=>s.items.length));i++)add(compact.querySelector('.choices'),'','');
   for(const k of ['storage','activityMonitor','eventLog'])add(compact.querySelector('footer'),titles[k],k);
-  compact.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.intent)shell.select(b.dataset.intent);});
+  compact.onclick=e=>{const b=e.target.closest('button');if(b?.dataset.intent)shell.select(b.dataset.intent);};
 }
 function updateCompact() {
   compact.querySelector('small').textContent='已装配 '+equipment.size+' / '+items.length;
   const buttons=compact.querySelectorAll('.choices button');
   buttons.forEach((b,i)=>{
     const item=current.items[i];b.hidden=!item;
-    if(item){b.dataset.intent=item.entry;b.textContent=item.name;}
+    if(item){b.dataset.intent=item.entry;b.textContent=item.name;b.disabled=!!item.fixed;}
   });
   for(const b of compact.querySelectorAll('button[data-intent]')){
     if(b.dataset.intent!=='eventLog')b.setAttribute('aria-pressed',String(active(b.dataset.intent)));
@@ -140,6 +214,7 @@ async function toggle(show) {
 }
 function draw(ms){
   raf=0;
+  if(wrist && !wrist.open)return;
   const t=ms/1000;
   const f=motion.frame(t,width,height);
   renderer.setViewport(0,0,width,height);renderer.clear();
@@ -158,17 +233,24 @@ function draw(ms){
 function report(e){gate.hidden=false;document.querySelector('#status').textContent='载入失败 · '+e.message;openButton.hidden=false;openButton.textContent='重新载入';openButton.onclick=()=>location.reload();console.error(e);}
 async function init(){
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,stencil:true,premultipliedAlpha:true});
-  renderer.setClearColor(0x090909,1);renderer.autoClear=false;resize();
+  renderer.setClearColor(0x090909,wrist?0:1);renderer.autoClear=false;resize();
   initCompact();
-  [watch,character,shell]=await Promise.all([createWatch(renderer,motion),createCharacter(renderer),createScene(document.querySelector('#scene'),{
-    motion,onSelect:act,onClose:()=>toggle(false),onProfile:openDossier,isActive:active,
+  [watch,character,shell]=await Promise.all([createWatch(renderer,motion),wrist?wrist.character:createCharacter(renderer),createScene(document.querySelector('#scene'),{
+    actor,motion,onSelect:act,onClose:()=>wrist?wrist.close():toggle(false),onProfile:openDossier,isActive:active,
     profile:{managerName:'工程机体',managerLevelLabel:'已装配',managerNumber:'UNIT: RE-01'},
   })]);
-  shell.setProfile({managerName:character.name,managerNumber:character.preview?'UNIT: INH3NU':'UNIT: RE-01'});
-  transport=createTransport(character.preview,entry=>{
+  transport=wrist?{show(){},bind(){},update(){}}:createTransport(character.preview,entry=>{
     if(entry&&!equipment.has(entry))act(entry);
   });
-  initCenter();character.equip(equipment);updateReadout(current.entry);
+  initCenter();updateIdentity();character.equip(equipment);updateReadout(current.entry);
+  if(wrist){
+    wrist.wake=()=>{character.resetClock();if(!raf)raf=requestAnimationFrame(draw);};
+    document.addEventListener('keydown',event=>{
+      if(dossier.open || event.repeat || (event.code!=='KeyE' && event.key!=='Escape'))return;
+      event.preventDefault();event.stopImmediatePropagation();wrist.close();
+    },true);
+    wrist.ready=true;
+  }
   openButton.onclick=()=>toggle(true);
   document.addEventListener('pointermove',e=>{
     if(dossier.open||drag||motion.phase!=='visible'||e.pointerType==='touch')return;

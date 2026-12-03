@@ -11,15 +11,17 @@ function part(parent,geom,mat,x,y,z,sx=1,sy=1,sz=1) {
   const m=new T.Mesh(geom,mat);
   m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;
 }
-export async function createCharacter(renderer){
+export async function createCharacter(renderer,initial='inh3nu'){
   const loader=new GLTFLoader();
+  const files={inh3nu:'inh3nu-material-preview.glb',eno3d:'eno3d-assembled.glb'};
   const [gltf,library,localMotions]=await Promise.all([
-    loader.loadAsync('./assets/inh3nu-material-preview.glb').catch(e=>{throw Error('请运行 Start-Loadout.cmd 准备 INH3NU 模型。'+e.message);}),
+    loader.loadAsync('./assets/'+files[initial]),
     loader.loadAsync('./assets/quaternius-ual.glb'),
     fetch('./assets/motionsmith.json').then(r=>r.json()).then(paths=>
       Promise.all(paths.map(path=>loader.loadAsync('./assets/'+path)))),
   ]);
-  const rig=mountAvatar(gltf,library,localMotions),{preview}=rig;
+  let rig=mountAvatar(gltf,library,localMotions,initial);
+  const rigs=new Map([[initial,Promise.resolve(rig)]]);
   const scene=new T.Scene(),pivot=new T.Group();scene.add(pivot);pivot.add(rig.object);
   rig.object.scale.setScalar(2.43);
   const room=new RoomEnvironment(), pmrem=new T.PMREMGenerator(renderer);
@@ -41,19 +43,30 @@ export async function createCharacter(renderer){
   const restYaw=.16;
   let targetYaw=restYaw,yaw=restYaw,lastTime=null;
   return {
-    preview,name:'INH3NU',
-    equip:rig.equip,
-    resetClock(){lastTime=null;rig.cables.reset();},
+    get preview(){return rig.preview;},
+    prepare(id){
+      if(!rigs.has(id))rigs.set(id,loader.loadAsync('./assets/'+files[id])
+        .then(asset=>mountAvatar(asset,library,localMotions,id))
+        .catch(error=>{rigs.delete(id);throw error;}));
+      return rigs.get(id);
+    },
+    activate(next){
+      pivot.remove(rig.object);rig=next;pivot.add(rig.object);rig.object.scale.setScalar(2.43);
+      lastTime=null;rig.cables?.reset();
+    },
+    equip(selection){rig.equip(selection);},
+    palette(key){return rig.palette?.(key);},
+    resetClock(){lastTime=null;rig.cables?.reset();},
     turn(delta){targetYaw+=delta;},
     reset(){targetYaw=yaw+T.MathUtils.euclideanModulo(restYaw-yaw+Math.PI,Math.PI*2)-Math.PI;},
     draw(renderer,frame,t,w,h,reduced) {
       const lastTimeBefore=lastTime;
       const dt=lastTime===null?0:Math.min(.08,t-lastTime);lastTime=t;
-      preview.advance(lastTimeBefore===null?0:t-lastTimeBefore);
+      rig.preview.advance(lastTimeBefore===null?0:t-lastTimeBefore);
       yaw=reduced?targetYaw:T.MathUtils.damp(yaw,targetYaw,17,dt);
       const [qx,qy]=frame.cameraRotation;
       pivot.rotation.y=yaw+qy*.9;
-      rig.cables.update(dt,reduced);
+      rig.cables?.update(dt,reduced);
       camera.position.set(0,3.3+qx*1.4,10.8);camera.lookAt(0,2.22,0);
       const offset=portrait.matches?-25:52;
       const [x,y]=frame.project(bindings.center,offset,58);

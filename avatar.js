@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {assembleEno} from './eno-avatar.js';
+import {createEnoPalette} from './eno-palette.js';
 import {items} from './equipment.js';
 import {retarget} from './retarget.js';
 import {createCablePhysics} from './cables.js';
@@ -11,10 +13,7 @@ const tracks=[
 const motions={Idle_Loop:'待机',Walk_Loop:'步行',Jog_Fwd_Loop:'慢跑',PickUp_Table:'桌面取物',Interact:'伸手交互',Idle_Torch_Loop:'举物待机'};
 const motionSmithTitles={selfie:'自拍',sit_floor:'坐到地上',walk_forward:'向前行走',death_stab_stomach:'腹部受击倒地',inspect_object_turn:'转动道具检视'};
 
-export function mountAvatar(gltf,library,localMotions=[]){
-  const root=gltf.scene,objects=new Map();
-  root.updateMatrixWorld(true);
-  root.traverse(o=>{if(o.userData.name)objects.set(o.userData.name,o);});
+function assembleOriginal(root,objects){
   const parts=new Map();
   for(const item of items){
     const mesh=objects.get(item.node);
@@ -45,12 +44,25 @@ export function mountAvatar(gltf,library,localMotions=[]){
     }
     parts.set(item.entry,mesh);
   }
-  const modes=gltf.animations.map(clip=>{
+  return {parts};
+}
+function originalModes(animations){
+  return animations.map(clip=>{
     const [prefix,name,equipment]=tracks.find(([prefix])=>clip.name.startsWith(prefix+'|'))||[null,clip.name];
     return {clip,group:'INH3NU · 原生 Take',name:name+' · 静态',duration:clip.duration,equipment,end:'static'};
   });
+}
+export function mountAvatar(gltf,library,localMotions=[],id='inh3nu'){
+  const root=gltf.scene,objects=new Map();
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{if(o.userData.name)objects.set(o.userData.name,o);});
+  const eno=id==='eno3d';
+  const {parts,fit,equipFit,restoreHand,poseHand}=eno?assembleEno(root,objects):assembleOriginal(root,objects);
+  const modes=eno?gltf.animations.filter(clip=>clip.name.startsWith('enoR_|')).map(clip=>({
+    clip,name:'身体 · 静态',group:'Eno3D · 原生 Take',duration:clip.duration,end:'static',
+  })):originalModes(gltf.animations);
   for(const clip of retarget(library,root)){
-    modes.push({clip,name:motions[clip.name]||clip.name,group:'Quaternius · 外部动作',duration:clip.duration,equipment:clip.name==='Idle_Torch_Loop'?'calendar':null,end:clip.name.endsWith('_Loop')?'loop':'idle'});
+    modes.push({clip,name:motions[clip.name]||clip.name,group:'Quaternius · 外部动作',duration:clip.duration,equipment:clip.name==='Idle_Torch_Loop'&&!eno?'calendar':null,end:clip.name.endsWith('_Loop')?'loop':'idle'});
   }
   for(const source of localMotions){
     for(const clip of retarget(source,root,true)){
@@ -62,13 +74,15 @@ export function mountAvatar(gltf,library,localMotions=[]){
     }
   }
   const mixer=new T.AnimationMixer(root);
-  const cables=createCablePhysics(objects,root);
+  const cables=eno?null:createCablePhysics(objects,root);
   const idle=modes.findIndex(mode=>mode.clip.name==='Idle_Loop');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let index=0,time=0,playing=false,action,outgoing,blend=0;
   function sample(){
-    cables.restore();
+    cables?.restore();
+    restoreHand?.();
     action.time=time;action.enabled=true;action.paused=true;mixer.update(0);
+    poseHand?.();
   }
   function start(i) {
     index=i;time=0;
@@ -78,8 +92,9 @@ export function mountAvatar(gltf,library,localMotions=[]){
   }
   function choose(i){
     if(!modes[i])return;
-    cables.restore();
-    mixer.stopAllAction();outgoing=null;cables.reset();start(i);
+    cables?.restore();
+    restoreHand?.();
+    mixer.stopAllAction();outgoing=null;cables?.reset();start(i);
     playing=modes[i].end!=='static'&&!reduced.matches;
     sample();
   }
@@ -104,16 +119,18 @@ export function mountAvatar(gltf,library,localMotions=[]){
     sample();
   }
   choose(idle>=0?idle:0);
-  return {object:root,cables,equip(selection){
-    for(const [key,o] of parts)o.visible=selection.has(key);
-    cables.equip(selection);
+  fit?.();
+  return {object:root,cables,palette:eno?createEnoPalette(root):null,equip(selection){
+    for(const [key,o] of parts)o.visible=selection.has(key)||key===(eno?'wolf':'notes');
+    equipFit?.(selection);
+    cables?.equip(selection);
   },preview:{
     modes,choose,get index(){return index;},get time(){return time;},get playing(){return playing;},
     pause(){playing=false;},
     resume(){playing=modes[index].end!=='static'&&!reduced.matches;},
     seek(t){
       if(outgoing){outgoing.stop();outgoing=null;action.setEffectiveWeight(1);}
-      cables.reset();playing=false;time=T.MathUtils.clamp(t,0,modes[index].duration);sample();
+      cables?.reset();playing=false;time=T.MathUtils.clamp(t,0,modes[index].duration);sample();
     },
     advance,
   }};

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#333c40"><title>旧城东街 · 北环通信所</title>
+<link rel="stylesheet" href="./quarter.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","hud/":"../"}}</script>
+</head><body>
+<main id="street" tabindex="-1" aria-label="旧城东街，第三人称漫步"><div id="world"></div><div id="projection"></div>
+<header><span class="station">北环通信所 <i></i> 外勤巡线</span><h1>旧城东街</h1><div class="district">EAST QUARTER <b>/</b> SECTOR 04</div></header>
+<div class="bearing" aria-label="朝向"><span>航向</span> <output id="heading">N · 000°</output></div>
+<aside id="unit"><span class="marker"></span><div><small>当值人员</small><strong id="identity">接入中</strong></div></aside>
+<footer><span class="keys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> 快走　拖动环视</span><button id="link" disabled><kbd>E</kbd> <span>展开腕部配装</span></button></footer>
+<div id="pad" aria-label="移动方向"><button data-key="KeyW" aria-label="向前">↑</button><button data-key="KeyA" aria-label="向左">←</button><button data-key="KeyS" aria-label="向后">↓</button><button data-key="KeyD" aria-label="向右">→</button></div>
+<div id="loading" role="status">正在接入街区…</div></main>
+<script type="module" src="./build/quarter.js"></script></body></html>

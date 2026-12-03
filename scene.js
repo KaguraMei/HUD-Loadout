@@ -1,5 +1,5 @@
 import source from './scene-assets/bindings.js';
-import { titles } from './equipment.js';
+import { titles,catalogs } from './equipment.js';
 const navigation = source.navigation.map(n => ({...n,title:titles[n.target] || n.title}));
 // Keep the ten equipment sockets on their authored curved layout.
 const gearGlyphs = ['projection','archive','clipboard','fileShelf','workMode','storage','map','activityMonitor','power','display'];
@@ -16,7 +16,7 @@ const now = () => performance.now()/1000;
 const clamp = (v, a=0, b=1) => Math.min(b,Math.max(a,v));
 const svgNS = 'http://www.w3.org/2000/svg';
 const baseScale = (w,h) => Math.max(.1,Math.min(w/1100,h/740,1.15));
-const rightEntries = navigation.filter(e=>e.group==='right');
+const rightTemplates = navigation.filter(e=>e.group==='right');
 const profileDefaults = {managerName:'Endministrator',managerLevel:'60',managerLevelLabel:'权限等级',progressTxt:'满级'};
 
 function element(tag,cls,parent) {
@@ -63,6 +63,7 @@ function imageGlyph(data) {
   svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');
   if(data.file){
     const image=document.createElementNS(svgNS,'image'),[x,y,w,h]=data.glyph;
+    if(data.portrait)image.setAttribute('preserveAspectRatio','xMidYMid slice');
     image.setAttribute('href',asset(data.file));image.setAttribute('x',x);image.setAttribute('y',y);
     image.setAttribute('width',w);image.setAttribute('height',h);svg.append(image);
   } else {
@@ -93,6 +94,21 @@ function localUID() {
 
 export async function createScene(container,options={}) {
   const {motion}=options;
+  let catalog, rightEntries, otherEntries;
+  function setCatalog(id){
+    catalog=catalogs[id];
+    rightEntries=[...catalog.items.map(item=>item.entry),'eventLog'].map((target,i)=>({
+      ...rightTemplates[i%rightTemplates.length],target,title:catalog.titles[target],
+      fixed:catalog.items.find(item=>item.entry===target)?.fixed,
+    }));
+    otherEntries=new Map(navigation.filter(n=>n.group!=='right').map(n=>{
+      const actor=n.target==='system'?'inh3nu':n.target==='display'?'eno3d':null;
+      const visual=actor?{file:'../assets/'+actor+'-portrait.webp',portrait:true,glyph:[2,3,28,24]}:{};
+      return [n.button,{...n,...visual,target:actor?'actor-'+actor:n.target,title:actor?catalogs[actor].name:catalog.titles[n.target]}];
+    }));
+    motion.navigationCount=rightEntries.length;motion.setScrollPosition(1);
+  }
+  setCatalog(options.actor||'inh3nu');
   if(!motion)throw new Error('Scene requires the mounted WatchMotion instance');
   const href=asset('scene.css');
   let style=document.querySelector('link[data-hud-native]');
@@ -134,7 +150,7 @@ export async function createScene(container,options={}) {
   function scrollBy(rows=1){wheelDistance(rows*110);}
   function advanceScroll(t){motion.advanceScroll(t);}
   function select(target) {
-    if(!titles[target])return false;
+    if(!catalog.titles[target]&&!['actor-inh3nu','actor-eno3d'].includes(target))return false;
     selected=target;version++;
     options.onSelect?.(target);
     return true;
@@ -186,6 +202,9 @@ export async function createScene(container,options={}) {
     slot.current=current;slot.hit.ariaLabel=current.title;
     const active=options.isActive(current.target);
     slot.hit.dataset.intent=current.target;
+    slot.hit.setAttribute('aria-disabled',String(!!current.fixed));
+    slot.hit.disabled=!!current.fixed;
+    if(current.fixed)slot.hit.title='常驻发型';else slot.hit.removeAttribute('title');
     slot.hit.classList.toggle('equipped',active);
     if(current.target==='eventLog')slot.hit.removeAttribute('aria-pressed');else slot.hit.setAttribute('aria-pressed',String(active));
     const label=slot.label,bottom=slot.source.group==='bottom',isSelected=active;
@@ -207,7 +226,7 @@ export async function createScene(container,options={}) {
   function updateSlot(frame,slot) {
     const data=slot.source,btn=frame.nodes.get(data.button),label=frame.nodes.get(data.label),icon=frame.nodes.get(data.icon);
     const assigned=frame.assignments?.get(data.button);
-    const current=data.group==='right'&&Number.isInteger(assigned)?rightEntries[assigned]:data;
+    const current=data.group==='right'?rightEntries[assigned]:otherEntries.get(data.button);
     if(!btn?.active||!current||!label?.rect||!icon?.rect) {
       for(const el of [slot.hit,slot.label,slot.glyph])show(el,false);return;
     }
@@ -259,7 +278,7 @@ export async function createScene(container,options={}) {
     const preload=new Image();preload.src=asset(file);return preload.decode();
   }));
   await fontsReady;
-  return {root,moduleRoot,render,select,refresh(){version++;},scrollBy,advanceScroll,get target(){return selected;},
+  return {root,moduleRoot,render,select,setCatalog(id){setCatalog(id);version++;},refresh(){version++;},scrollBy,advanceScroll,get target(){return selected;},
     clockStyle:i=>clock.setStyle(i),setStatus(work,recording=false){displayWork=work;displayRecording=recording;},
     setProfile(next){Object.assign(profileValues,next);for(const {data,node} of profileRows)node.textContent=profileValues[data.key]??data.text;},
     destroy(){window.removeEventListener('pointerup',release);window.removeEventListener('pointercancel',release);window.removeEventListener('pointermove',move);document.documentElement.classList.remove('hud-source-cursor');root.remove();}

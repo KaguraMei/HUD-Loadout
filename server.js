@@ -28,7 +28,8 @@ server.on('error',error=>{
   console.error(error.message);process.exitCode=1;
 });
 server.on('listening',()=>{
-  const url='http://127.0.0.1:'+server.address().port;
+  const entry=process.argv.includes('--city')?'/city/index.html':'';
+  const url='http://127.0.0.1:'+server.address().port+entry;
   console.log('EndfieldHUD Loadout   '+url);
   if(process.argv.includes('--open')&&process.platform==='win32'){
     const browser=spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{detached:true,stdio:'ignore'});

@@ -16,6 +16,9 @@ if not exist "assets\inh3nu-material-preview.glb" (
 )
 where python >nul 2>nul
 if not errorlevel 1 python prepare-motions.py
+if not exist "assets\eno3d-assembled.glb" if exist "C:\Models\Eno3D_export\Eno3D_assembled_webp.glb" (
+  copy /Y "C:\Models\Eno3D_export\Eno3D_assembled_webp.glb" "assets\eno3d-assembled.glb" >nul
+)
 echo Opening EndfieldHUD Loadout. Press Ctrl+C to stop the server.
-node server.js --open
+node server.js --open %1
 pause
